@@ -21,3 +21,5 @@ COMPANY_LINK_SELECTOR = "p.dFlex a.fc_base, a[offer-grid-article-company-url]"
 COMPANY_ROW_SELECTOR = "p.dFlex"
 DATE_SELECTOR = "p.fs13.fc_aux.mt15"
 BADGES_CONTAINER_SELECTOR = "div.fs13.mt15"
+DESCRIPTION_SELECTOR = "p.mbB"
+

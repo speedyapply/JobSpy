@@ -310,3 +310,78 @@ def test_scrape_jobs_computrabajo_dataframe_integration():
     assert "location" in df.columns
     assert df.iloc[0]["title"] == "Ingeniero Desarrollador Junior Python"
     assert df.iloc[0]["company"] == "TEMPORIZAR SERVICIOS TEMPORALES SAS"
+
+
+MOCK_DETAIL_HTML = """<!DOCTYPE html>
+<html lang="es-CO">
+<head><title>Detalle de oferta</title></head>
+<body>
+<div class="box_detail">
+    <p class="mbB">
+        Buscamos Ingeniero Desarrollador Junior con experiencia en Python y Django.
+        Interesados enviar hoja de vida a reclutamiento@temporizar.com o talento@techcorp.co.
+        Requisitos minimos:
+        - 1 ano de experiencia en desarrollo web
+        - Conocimiento en bases de datos SQL
+    </p>
+</div>
+</body>
+</html>
+"""
+
+
+def test_computrabajo_fetch_description_success():
+    """Verify that when fetch_description=True, description and emails are populated."""
+    from jobspy.computrabajo import Computrabajo
+
+    scraper = Computrabajo()
+    scraper_input = ScraperInput(
+        site_name=[Site.COMPUTRABAJO],
+        search_term="Python",
+        results_wanted=1,
+        fetch_description=True,
+    )
+
+    def mock_get_page(url, params=None):
+        if "ofertas-de-trabajo" in url and "oferta-de-trabajo-de-" in url:
+            return MOCK_DETAIL_HTML
+        return MOCK_COMPUTRABAJO_HTML
+
+    with patch.object(scraper, "_get_page", side_effect=mock_get_page):
+        jobs = scraper.scrape(scraper_input)
+
+    assert len(jobs) == 1
+    j1 = jobs[0]
+    assert j1.description is not None
+    assert "Buscamos Ingeniero Desarrollador Junior" in j1.description
+    assert j1.emails is not None
+    assert "reclutamiento@temporizar.com" in j1.emails
+    assert "talento@techcorp.co" in j1.emails
+
+
+def test_computrabajo_fetch_description_resilience_on_error():
+    """Verify that if fetching description fails (e.g. 404/network error), job record is retained."""
+    from jobspy.computrabajo import Computrabajo
+
+    scraper = Computrabajo()
+    scraper_input = ScraperInput(
+        site_name=[Site.COMPUTRABAJO],
+        search_term="Python",
+        results_wanted=1,
+        fetch_description=True,
+    )
+
+    def mock_get_page(url, params=None):
+        if "ofertas-de-trabajo" in url and "oferta-de-trabajo-de-" in url:
+            raise ValueError("404 Not Found")
+        return MOCK_COMPUTRABAJO_HTML
+
+    with patch.object(scraper, "_get_page", side_effect=mock_get_page):
+        jobs = scraper.scrape(scraper_input)
+
+    assert len(jobs) == 1
+    j1 = jobs[0]
+    assert j1.id == "5FD16930C1DE74D561373E686DCF3405"
+    assert j1.description is None
+    assert j1.emails is None
+

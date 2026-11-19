@@ -15,6 +15,7 @@ from jobspy.computrabajo.constant import (
     DATE_SELECTOR,
     DEFAULT_DELAY,
     DEFAULT_HEADERS,
+    DESCRIPTION_SELECTOR,
     JOBS_PER_PAGE,
     SEARCH_URL,
     TITLE_SELECTOR,
@@ -25,6 +26,7 @@ from jobspy.computrabajo.util import (
     parse_salary,
 )
 from jobspy.model import (
+    DescriptionFormat,
     JobPost,
     Scraper,
     ScraperInput,
@@ -34,6 +36,7 @@ from jobspy.util import (
     TLSRotating,
     check_status,
     create_session,
+    description_fields,
 )
 
 
@@ -46,11 +49,13 @@ class Computrabajo(Scraper):
         super().__init__()
         self.session: TLSRotating | None = None
 
-    def _get_page(self, url: str, params: dict[str, str | int]) -> str:
+    def _get_page(
+        self, url: str, params: dict[str, str | int] | None = None
+    ) -> str:
         """Fetches a page using the TLS rotating session and returns response text."""
         if self.session is None:
             raise RuntimeError("Session has not been initialized.")
-        response = self.session.get(url, params=params, allow_redirects=True)
+        response = self.session.get(url, params=params or {}, allow_redirects=True)
         check_status(response)
         return response.text
 
@@ -129,7 +134,32 @@ class Computrabajo(Scraper):
 
             page += 1
 
+        if scraper_input.fetch_description:
+            for idx, job in enumerate(job_list):
+                if idx > 0:
+                    time.sleep(random.uniform(*self.delay))
+                desc_data = self._fetch_description(
+                    job.job_url, scraper_input.description_format
+                )
+                job.description = desc_data.get("description")  # type: ignore[assignment]
+                job.emails = desc_data.get("emails")  # type: ignore[assignment]
+
         return job_list
+
+    def _fetch_description(
+        self, job_url: str, description_format: DescriptionFormat
+    ) -> dict[str, object]:
+        """Fetches job detail page and extracts description and emails."""
+        try:
+            html = self._get_page(job_url)
+        except Exception as e:
+            self.log.warning(f"Failed to fetch description from {job_url}: {e}")
+            return {"description": None, "emails": None}
+
+        soup = BeautifulSoup(html, "html.parser")
+        desc_el = soup.select_one(DESCRIPTION_SELECTOR)
+        desc_html = str(desc_el) if desc_el else None
+        return description_fields(desc_html, description_format)
 
     def _parse_card(self, card: Tag) -> JobPost | None:
         """Parses an individual <article class="box_offer"> element into a JobPost."""
