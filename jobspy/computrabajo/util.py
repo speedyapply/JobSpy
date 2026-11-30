@@ -141,32 +141,40 @@ def parse_relative_date(date_text: str | None) -> date | None:
     return None
 
 
-def parse_location(location_text: str | None) -> Location:
-    """Parses Colombian location string (e.g. 'Bogotá, D.C., Bogotá, D.C.', 'Medellín, Antioquia')
+def parse_location(
+    location_text: str | None, country: Country = Country.COLOMBIA
+) -> Location:
+    """Parses a Computrabajo location string into a normalized Location model.
 
-    into a normalized Location model.
+    Works for all supported Computrabajo countries (Colombia, Mexico, Argentina, etc.).
+    The country parameter sets the Location.country field on the returned model.
+
+    Examples:
+        - "Bogotá, D.C., Bogotá, D.C." -> city="Bogotá, D.C.", state="Bogotá, D.C."
+        - "Medellín, Antioquia"         -> city="Medellín", state="Antioquia"
+        - "Ciudad de México, CDMX"      -> city="Ciudad de México", state="CDMX"
     """
     if not location_text:
-        return Location(country=Country.COLOMBIA)
+        return Location(country=country)
 
     clean = location_text.strip()
-    if clean.lower() in ("colombia", "en colombia"):
-        return Location(country=Country.COLOMBIA)
+    if clean.lower() in (country.value, f"en {country.value}"):
+        return Location(country=country)
 
     # Special handling for Bogotá, D.C. repeated pattern
     if "Bogotá, D.C." in clean:
         return Location(
             city="Bogotá, D.C.",
             state="Bogotá, D.C.",
-            country=Country.COLOMBIA,
+            country=country,
         )
 
     parts = [p.strip() for p in clean.split(",") if p.strip()]
     if len(parts) >= 2:
         city = parts[0]
         state = ", ".join(parts[1:])
-        return Location(city=city, state=state, country=Country.COLOMBIA)
+        return Location(city=city, state=state, country=country)
     elif len(parts) == 1:
-        return Location(city=parts[0], country=Country.COLOMBIA)
+        return Location(city=parts[0], country=country)
 
-    return Location(country=Country.COLOMBIA)
+    return Location(country=country)

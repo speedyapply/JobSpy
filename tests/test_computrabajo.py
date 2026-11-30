@@ -192,23 +192,28 @@ def test_parse_relative_date():
 
 
 def test_parse_location():
-    """Verify parsing Colombian city, department and country."""
+    """Verify parsing city, department and country for any supported country."""
     from jobspy.computrabajo.util import parse_location
 
-    loc1 = parse_location("Bogotá, D.C., Bogotá, D.C.")
+    loc1 = parse_location("Bogotá, D.C., Bogotá, D.C.", Country.COLOMBIA)
     assert loc1.city == "Bogotá, D.C."
     assert loc1.state == "Bogotá, D.C."
     assert loc1.country == Country.COLOMBIA
 
-    loc2 = parse_location("Cali, Valle del Cauca")
+    loc2 = parse_location("Cali, Valle del Cauca", Country.COLOMBIA)
     assert loc2.city == "Cali"
     assert loc2.state == "Valle del Cauca"
     assert loc2.country == Country.COLOMBIA
 
-    loc3 = parse_location("Medellín, Antioquia")
+    loc3 = parse_location("Medellín, Antioquia", Country.COLOMBIA)
     assert loc3.city == "Medellín"
     assert loc3.state == "Antioquia"
     assert loc3.country == Country.COLOMBIA
+
+    loc4 = parse_location("Ciudad de México, CDMX", Country.MEXICO)
+    assert loc4.city == "Ciudad de México"
+    assert loc4.state == "CDMX"
+    assert loc4.country == Country.MEXICO
 
 
 def test_computrabajo_scraper_scrape_with_fixture():
@@ -221,6 +226,7 @@ def test_computrabajo_scraper_scrape_with_fixture():
         search_term="Python",
         location="Bogota",
         results_wanted=10,
+        country_indeed=Country.COLOMBIA,
     )
 
     mock_response = MagicMock()
@@ -299,6 +305,7 @@ def test_scrape_jobs_computrabajo_dataframe_integration():
             search_term="Python",
             location="Bogota",
             results_wanted=4,
+            country_indeed="colombia",
         )
 
     assert isinstance(df, pd.DataFrame)
@@ -340,6 +347,7 @@ def test_computrabajo_fetch_description_success():
         search_term="Python",
         results_wanted=1,
         fetch_description=True,
+        country_indeed=Country.COLOMBIA,
     )
 
     def mock_get_page(url, params=None):
@@ -369,6 +377,7 @@ def test_computrabajo_fetch_description_resilience_on_error():
         search_term="Python",
         results_wanted=1,
         fetch_description=True,
+        country_indeed=Country.COLOMBIA,
     )
 
     def mock_get_page(url, params=None):
@@ -384,3 +393,52 @@ def test_computrabajo_fetch_description_resilience_on_error():
     assert j1.id == "5FD16930C1DE74D561373E686DCF3405"
     assert j1.description is None
     assert j1.emails is None
+
+
+def test_computrabajo_multi_country_mexico():
+    """Verify Computrabajo uses the country-specific domain and Country on Location."""
+    from jobspy.computrabajo import Computrabajo
+
+    scraper = Computrabajo()
+    scraper_input = ScraperInput(
+        site_name=[Site.COMPUTRABAJO],
+        search_term="Python",
+        results_wanted=1,
+        country_indeed=Country.MEXICO,
+    )
+
+    called_urls: list[str] = []
+
+    def mock_get_page(url, params=None):
+        called_urls.append(url)
+        return MOCK_COMPUTRABAJO_HTML
+
+    with patch.object(scraper, "_get_page", side_effect=mock_get_page):
+        jobs = scraper.scrape(scraper_input)
+
+    assert len(jobs) == 1
+    assert called_urls[0] == "https://mx.computrabajo.com/ofertas-de-trabajo/"
+    assert jobs[0].job_url.startswith("https://mx.computrabajo.com/")
+    assert jobs[0].location is not None
+    assert jobs[0].location.country == Country.MEXICO
+
+
+def test_computrabajo_unsupported_country_warns_and_returns_empty():
+    """Verify unsupported country_indeed logs a warning and returns an empty list."""
+    from jobspy.computrabajo import Computrabajo
+
+    scraper = Computrabajo()
+    scraper_input = ScraperInput(
+        site_name=[Site.COMPUTRABAJO],
+        search_term="Python",
+        results_wanted=5,
+        country_indeed=Country.USA,
+    )
+
+    with patch.object(scraper, "_get_page") as mock_get:
+        jobs = scraper.scrape(scraper_input)
+
+    assert jobs == []
+    mock_get.assert_not_called()
+    assert len(scraper.warnings) == 1
+    assert "isn't supported by Computrabajo" in scraper.warnings[0]

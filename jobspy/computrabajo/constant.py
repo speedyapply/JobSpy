@@ -1,15 +1,30 @@
 from __future__ import annotations
 
-BASE_URL = "https://co.computrabajo.com"
-SEARCH_URL = f"{BASE_URL}/ofertas-de-trabajo/"
+from jobspy.model import Country
+
+# Maps each supported country to its Computrabajo subdomain.
+# Pattern: https://<domain>/ofertas-de-trabajo/
+COMPUTRABAJO_COUNTRY_DOMAINS: dict[Country, str] = {
+    Country.ARGENTINA: "ar.computrabajo.com",
+    Country.CHILE: "cl.computrabajo.com",
+    Country.COLOMBIA: "co.computrabajo.com",
+    Country.COSTARICA: "cr.computrabajo.com",
+    Country.ECUADOR: "ec.computrabajo.com",
+    Country.MEXICO: "mx.computrabajo.com",
+    Country.PANAMA: "pa.computrabajo.com",
+    Country.PERU: "pe.computrabajo.com",
+    Country.SPAIN: "es.computrabajo.com",
+    Country.URUGUAY: "uy.computrabajo.com",
+    Country.VENEZUELA: "ve.computrabajo.com",
+}
 
 JOBS_PER_PAGE = 20
 DEFAULT_DELAY = (1.5, 3.0)
 
-DEFAULT_HEADERS = {
+# Base headers without Referer; the scraper adds Referer dynamically per country.
+BASE_HEADERS: dict[str, str] = {
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
     "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
-    "Referer": BASE_URL,
     "Sec-Fetch-Dest": "document",
     "Sec-Fetch-Mode": "navigate",
     "Sec-Fetch-Site": "same-origin",

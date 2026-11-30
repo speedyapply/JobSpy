@@ -8,16 +8,15 @@ from bs4 import BeautifulSoup, Tag
 
 from jobspy.computrabajo.constant import (
     BADGES_CONTAINER_SELECTOR,
-    BASE_URL,
+    BASE_HEADERS,
     BOX_OFFER_SELECTOR,
     COMPANY_LINK_SELECTOR,
     COMPANY_ROW_SELECTOR,
+    COMPUTRABAJO_COUNTRY_DOMAINS,
     DATE_SELECTOR,
     DEFAULT_DELAY,
-    DEFAULT_HEADERS,
     DESCRIPTION_SELECTOR,
     JOBS_PER_PAGE,
-    SEARCH_URL,
     TITLE_SELECTOR,
 )
 from jobspy.computrabajo.util import (
@@ -26,6 +25,7 @@ from jobspy.computrabajo.util import (
     parse_salary,
 )
 from jobspy.model import (
+    Country,
     DescriptionFormat,
     JobPost,
     Scraper,
@@ -41,13 +41,13 @@ from jobspy.util import (
 
 
 class Computrabajo(Scraper):
-    base_url = BASE_URL
-    search_url = SEARCH_URL
     delay = DEFAULT_DELAY
 
     def __init__(self) -> None:
         super().__init__()
         self.session: TLSRotating | None = None
+        self.base_url: str = ""
+        self.search_url: str = ""
 
     def _get_page(self, url: str, params: dict[str, str | int] | None = None) -> str:
         """Fetches a page using the TLS rotating session and returns response text."""
@@ -58,10 +58,22 @@ class Computrabajo(Scraper):
         return response.text
 
     def scrape(self, scraper_input: ScraperInput) -> list[JobPost]:
+        country = scraper_input.country_indeed
+        if country not in COMPUTRABAJO_COUNTRY_DOMAINS:
+            self.warn(
+                f"country_indeed {country.value!r} isn't supported by Computrabajo, skipping it"
+            )
+            return []
+
+        domain = COMPUTRABAJO_COUNTRY_DOMAINS[country]
+        self.base_url = f"https://{domain}"
+        self.search_url = f"{self.base_url}/ofertas-de-trabajo/"
+        headers = {**BASE_HEADERS, "Referer": self.base_url}
+
         self.session = create_session(
             TLSRotating(scraper_input.proxies),
             scraper_input,
-            headers=DEFAULT_HEADERS,
+            headers=headers,
         )
 
         job_list: list[JobPost] = []
@@ -111,7 +123,7 @@ class Computrabajo(Scraper):
 
             for card in card_slice:
                 try:
-                    job_post = self._parse_card(card)
+                    job_post = self._parse_card(card, country)
                 except Exception as e:
                     self.log.warning(f"Error parsing Computrabajo job card: {e}")
                     continue
@@ -159,7 +171,7 @@ class Computrabajo(Scraper):
         desc_html = str(desc_el) if desc_el else None
         return description_fields(desc_html, description_format)
 
-    def _parse_card(self, card: Tag) -> JobPost | None:
+    def _parse_card(self, card: Tag, country: Country) -> JobPost | None:
         """Parses an individual <article class="box_offer"> element into a JobPost."""
         job_id = card.get("data-id") or card.get("id")
         job_id_str = str(job_id) if job_id else None
@@ -197,7 +209,7 @@ class Computrabajo(Scraper):
                     location_el = p
                     break
         location_text = location_el.get_text(strip=True) if location_el else None
-        location = parse_location(location_text)
+        location = parse_location(location_text, country)
 
         # Badges parsing (salary, remote, tags)
         salary_text: str | None = None
