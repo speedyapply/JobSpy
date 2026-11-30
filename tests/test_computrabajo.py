@@ -4,14 +4,11 @@ from datetime import date, timedelta
 from unittest.mock import MagicMock, patch
 
 import pandas as pd
-import pytest
-from bs4 import BeautifulSoup
 
 from jobspy import scrape_jobs
 from jobspy.model import (
     CompensationInterval,
     Country,
-    JobPost,
     ScraperInput,
     Site,
 )
@@ -240,7 +237,10 @@ def test_computrabajo_scraper_scrape_with_fixture():
     assert j1.id == "5FD16930C1DE74D561373E686DCF3405"
     assert j1.title == "Ingeniero Desarrollador Junior Python"
     assert j1.company == "TEMPORIZAR SERVICIOS TEMPORALES SAS"
-    assert j1.job_url == "https://co.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-ingeniero-desarrollador-junior-python-5FD16930C1DE74D561373E686DCF3405"
+    assert (
+        j1.job_url
+        == "https://co.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-ingeniero-desarrollador-junior-python-5FD16930C1DE74D561373E686DCF3405"
+    )
     assert j1.location.city == "Bogotá, D.C."
     assert j1.location.state == "Bogotá, D.C."
     assert j1.location.country == Country.COLOMBIA
@@ -384,4 +384,3 @@ def test_computrabajo_fetch_description_resilience_on_error():
     assert j1.id == "5FD16930C1DE74D561373E686DCF3405"
     assert j1.description is None
     assert j1.emails is None
-

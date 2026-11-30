@@ -49,9 +49,7 @@ class Computrabajo(Scraper):
         super().__init__()
         self.session: TLSRotating | None = None
 
-    def _get_page(
-        self, url: str, params: dict[str, str | int] | None = None
-    ) -> str:
+    def _get_page(self, url: str, params: dict[str, str | int] | None = None) -> str:
         """Fetches a page using the TLS rotating session and returns response text."""
         if self.session is None:
             raise RuntimeError("Session has not been initialized.")
