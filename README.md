@@ -13,7 +13,7 @@
 
 **JobSpy** is a job scraping library that aggregates jobs from popular job boards with one tool:
 
-- Scrapes job postings from **LinkedIn**, **Indeed**, **ZipRecruiter**, **Glassdoor**, **SEEK** (with **JobStreet** & **Jobsdb**), **Naukri**, **HelloWork**, **Bayt** & **BDJobs** concurrently
+- Scrapes job postings from **LinkedIn**, **Indeed**, **ZipRecruiter**, **Glassdoor**, **SEEK** (with **JobStreet** & **Jobsdb**), **Naukri**, **HelloWork**, **Bayt**, **BDJobs** & **Cerulean** concurrently
 - Aggregates the job postings in a dataframe
 - Proxy support to bypass blocking
 
@@ -35,7 +35,7 @@ _Python version >= [3.10](https://www.python.org/downloads/release/python-3100/)
 from jobspy import scrape_jobs
 
 jobs = scrape_jobs(
-    site_name=["linkedin", "indeed", "zip_recruiter", "glassdoor"],  # also "seek", "naukri", "hellowork", "bayt", "bdjobs"
+    site_name=["linkedin", "indeed", "zip_recruiter", "glassdoor"],  # also "seek", "naukri", "hellowork", "bayt", "bdjobs", "cerulean"
     search_term="software engineer",
     location="San Francisco, CA",
     results_wanted=20,
@@ -71,6 +71,7 @@ uv tool install python-jobspy
 
 jobspy "software engineer" --site indeed,linkedin --location Chicago -n 20
 jobspy nurse --site indeed,linkedin --hours-old 24 -o jobs.jsonl
+jobspy watchmaker --site cerulean --location Switzerland -n 5
 jobspy "data analyst" --remote --fields title,company,job_url
 ```
 
@@ -96,8 +97,8 @@ jobspy "data analyst" --remote --fields title,company,job_url
 ```plaintext
 Optional
 ├── site_name (list|str): 
-|    linkedin, indeed, zip_recruiter, glassdoor, seek, naukri, hellowork, bayt, bdjobs, google
-|    (default is all)
+|    linkedin, indeed, zip_recruiter, glassdoor, seek, naukri, hellowork, bayt, bdjobs, google, cerulean
+|    (google and cerulean are opt-in)
 │
 ├── search_term (str)
 |
@@ -168,6 +169,12 @@ Optional
 ### LinkedIn
 
 LinkedIn searches worldwide. `location` takes any place.
+
+### Cerulean
+
+Use `site_name="cerulean"` for luxury-industry jobs worldwide. Set `location` to a single city, region or country, such as `"Paris"`, `"Lombardy"` or `"Switzerland"`. Use `job_type` to filter by employment type and `offset` to skip results (up to 10,000). `hours_old` counts from when Cerulean first collected the role. The API has no distance filter. Searches requiring remote work or easy apply skip this board with a warning.
+
+Search results include a listing excerpt. Set `fetch_description=True` to request the full text and structured pay when available. Credit Cerulean and link each listing to its returned `job_url`. [Cerulean API documentation and attribution](https://ceruleanjobs.com/about/developers/)
 
 ### Indeed
 
