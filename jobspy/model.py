@@ -239,11 +239,13 @@ class Site(Enum):
     BDJOBS = "bdjobs"
     HELLOWORK = "hellowork"
     SEEK = "seek"
+    CERULEAN = "cerulean"
 
 
 class ScraperInput(BaseModel):
     site_name: list[Site] = Field(
-        [site for site in Site if site != Site.GOOGLE], min_length=1
+        [site for site in Site if site not in (Site.GOOGLE, Site.CERULEAN)],
+        min_length=1,
     )
     search_term: str | None = None
     google_search_term: str | None = None
