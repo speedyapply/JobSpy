@@ -48,11 +48,17 @@ pay_intervals = {
     "hour": CompensationInterval.HOURLY,
     "month": CompensationInterval.MONTHLY,
     "year": CompensationInterval.YEARLY,
+    "p.h.": CompensationInterval.HOURLY,
+    "p.m.": CompensationInterval.MONTHLY,
+    "p.a.": CompensationInterval.YEARLY,
 }
 
+# "$80,000 – $100,000 per year", plus the forms advertisers type on Jobsdb:
+# "HKD 25000 - 30000 per month", "$80k - $100k p.m.", "$35000.0 - $40000.0 p.m."
 salary_pattern = re.compile(
-    r"(?P<symbol>[^\d\s]+)\xa0?(?P<low>\d(?:[\d.,]*\d)?)"
-    r"(?: – (?P=symbol)\xa0?(?P<high>\d(?:[\d.,]*\d)?))? per (?P<unit>hour|month|year)"
+    r"(?P<symbol>[A-Z]{3} |[^\d\s]+)\xa0?(?P<low>\d(?:[\d.,]*\d)?)(?P<low_k>k)?"
+    r"(?: [–-] (?:(?P=symbol)\xa0?)?(?P<high>\d(?:[\d.,]*\d)?)(?P<high_k>k)?)?"
+    r" (?:per (?P<unit>hour|month|year)|(?P<unit_short>p\.[hma]\.))"
 )
 thousands_separator = re.compile(r"[.,](?=\d{3}(?!\d))")
 
