@@ -149,6 +149,11 @@ def parser() -> argparse.ArgumentParser:
     )
     add("--ca-cert", metavar="PATH", help="CA bundle for the proxy")
     add("--user-agent", metavar="TEXT", help="User-Agent header")
+    add(
+        "--webrouter-fallback",
+        action="store_true",
+        help="read blocked LinkedIn job pages through WebRouter",
+    )
     add = p.add_argument_group("output").add_argument
     add("--fields", type=fields, metavar="LIST", help="see below")
     add(

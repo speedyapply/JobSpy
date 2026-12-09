@@ -40,6 +40,7 @@ from jobspy.util import (
     get_enum_from_job_type,
     plain_converter,
 )
+from jobspy.webrouter import WebRouterFetcher
 
 
 class LinkedIn(Scraper):
@@ -48,6 +49,7 @@ class LinkedIn(Scraper):
 
     def scrape(self, scraper_input: ScraperInput) -> list[JobPost]:
         self.scraper_input = scraper_input
+        self.webrouter = WebRouterFetcher()
         self.session = create_session(
             RequestsRotating(scraper_input.proxies, clear_cookies=True),
             scraper_input,
@@ -207,22 +209,43 @@ class LinkedIn(Scraper):
             interval=interval, min_amount=low, max_amount=high, currency="USD"
         )
 
+    def _read_job_page(self, job_id: str) -> str | None:
+        """
+        The job page's HTML; with webrouter_fallback, a page LinkedIn blocks is read
+        through WebRouter instead. None (and a warning) when it can't be read
+        """
+        url = f"{self.base_url}/jobs/view/{job_id}"
+        try:
+            response = self.session.get(url)
+            check_status(response)
+            path = urlparse(response.url).path
+            if not path.startswith("/jobs/view/"):
+                raise ValueError(f"redirected to {path}")
+            return response.text
+        except Exception as e:
+            error = f"job {job_id}: {e}"
+        if not self.scraper_input.webrouter_fallback:
+            self.warn(error)
+            return None
+        try:
+            page, read_url = self.webrouter.html(url)
+            path = urlparse(read_url).path
+            if not path.startswith("/jobs/view/"):
+                raise ValueError(f"redirected to {path}")
+        except Exception as e:
+            self.warn(f"{error}; WebRouter: {e}")
+            return None
+        self.log.info(f"job {job_id}: read through WebRouter")
+        return page
+
     def _fetch_details(self, job_id: str) -> dict[str, object]:
         """
         The job page's description, pay, logo and criteria; empty when the page can't be read
         """
-        try:
-            response = self.session.get(f"{self.base_url}/jobs/view/{job_id}")
-            check_status(response)
-        except Exception as e:
-            self.warn(f"job {job_id}: {e}")
+        page = self._read_job_page(job_id)
+        if page is None:
             return {}
-        path = urlparse(response.url).path
-        if not path.startswith("/jobs/view/"):
-            self.warn(f"job {job_id}: redirected to {path}")
-            return {}
-
-        soup = BeautifulSoup(response.text, "html.parser")
+        soup = BeautifulSoup(page, "html.parser")
         div_content = soup.find("div", class_="show-more-less-html__markup")
         if div_content:
             div_content.attrs.clear()
