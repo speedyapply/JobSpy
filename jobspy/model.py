@@ -260,6 +260,7 @@ class ScraperInput(BaseModel):
     """Deprecated since 1.2.0: use fetch_description; will be removed in 2.0."""
     linkedin_company_ids: list[int] | None = None
     description_format: DescriptionFormat = DescriptionFormat.MARKDOWN
+    webrouter_fallback: bool = False
 
     results_wanted: int = Field(15, ge=1)
     hours_old: int | None = Field(None, ge=0)
