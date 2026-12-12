@@ -198,7 +198,10 @@ class HelloWork(Scraper):
         city, _, department = text.rpartition(" - ")
         if re.fullmatch(r"\d{2,3}|2[AB]", department):
             return Location(city=city, state=department, country=Country.FRANCE)
-        return Location(city=text)
+        # HelloWork is a France-only board; keep France even when the card shows a
+        # region with no department code (e.g. "Île-de-France"), so country filters
+        # don't drop these jobs. (#472)
+        return Location(city=text, country=Country.FRANCE)
 
     @staticmethod
     def _parse_salary(text: str) -> Compensation | None:
