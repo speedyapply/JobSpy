@@ -118,6 +118,11 @@ class ZipRecruiter(Scraper):
 
         country = Country.CANADA if job.countryCode == "CA" else Country.USA
         apply_url = job.applyButtonConfig.externalApplyUrl
+        # Some new-layout cards have an empty rawCanonicalZipJobPageUrl and only a
+        # jobRedirectPageUrl; without the fallback job_url becomes the home page and
+        # every such job shares one URL (and one description). (#468)
+        page_url = job.rawCanonicalZipJobPageUrl or job.jobRedirectPageUrl or ""
+        job_url = page_url if page_url.startswith("http") else self.base_url + page_url
         job_post = JobPost(
             id=f"zr-{job.listingKey}",
             title=job.title,
@@ -125,7 +130,7 @@ class ZipRecruiter(Scraper):
             company_url=self.base_url + job.companyUrl if job.companyUrl else None,
             company_logo=job.logoUrl,
             location=Location(city=job.city, state=job.stateCode, country=country),
-            job_url=self.base_url + job.rawCanonicalZipJobPageUrl,
+            job_url=job_url,
             job_url_direct=direct_url(apply_url) if apply_url else None,
             date_posted=posted.date(),
             job_type=job_type,
