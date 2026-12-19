@@ -55,6 +55,7 @@ EPILOG = "\n".join(
     [
         f"board names:\n  {', '.join(DEFAULT_SITES)} (default)",
         textwrap.fill(REGIONAL, 78, initial_indent="  ", subsequent_indent="  ") + "\n",
+        "  tensorust (hosted LinkedIn sample, sends query and location, max 10)\n",
         listing("job types", [t.value for t in JobType]),
         listing("default fields", PREVIEW),
         listing(
