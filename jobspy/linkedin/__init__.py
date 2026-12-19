@@ -45,6 +45,7 @@ from jobspy.util import (
 class LinkedIn(Scraper):
     base_url = "https://www.linkedin.com"
     delay = (3, 7)
+    detail_delay = (1, 3)
 
     def scrape(self, scraper_input: ScraperInput) -> list[JobPost]:
         self.scraper_input = scraper_input
@@ -53,6 +54,8 @@ class LinkedIn(Scraper):
             scraper_input,
             headers,
         )
+        self._detail_requests = 0
+        self._detail_blocked = False
         for name in ("is_remote", "job_type"):
             if getattr(scraper_input, name):
                 self.warn(f"{name} isn't supported, ignoring it")
@@ -209,10 +212,24 @@ class LinkedIn(Scraper):
 
     def _fetch_details(self, job_id: str) -> dict[str, object]:
         """
-        The job page's description, pay, logo and criteria; empty when the page can't be read
+        The job page's description, pay, logo and criteria;
+        empty when the page can't be read
         """
+        if getattr(self, "_detail_blocked", False):
+            return {}
+        rotates = getattr(self.session, "rotates", False)
+        if getattr(self, "_detail_requests", 0) > 0 and not rotates:
+            time.sleep(random.uniform(*self.detail_delay))
+        self._detail_requests = getattr(self, "_detail_requests", 0) + 1
         try:
             response = self.session.get(f"{self.base_url}/jobs/view/{job_id}")
+            if response.status_code in (403, 429) and not rotates:
+                self._detail_blocked = True
+                self.warn(
+                    f"job {job_id}: response status code {response.status_code}"
+                    " (blocked: use a proxy); skipping remaining job detail fetches"
+                )
+                return {}
             check_status(response)
         except Exception as e:
             self.warn(f"job {job_id}: {e}")
