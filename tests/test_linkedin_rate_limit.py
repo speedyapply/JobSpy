@@ -54,11 +54,13 @@ def test_detail_fetches_sleep_between_requests_and_stop_on_429() -> None:
 
     sleeps: list[float] = []
     scraper = LinkedIn()
-    inp = ScraperInput(
-        site_name=[Site.LINKEDIN],
-        search_term="software engineer",
-        results_wanted=3,
-        fetch_description=True,
+    inp = ScraperInput.model_validate(
+        {
+            "site_name": [Site.LINKEDIN],
+            "search_term": "software engineer",
+            "results_wanted": 3,
+            "fetch_description": True,
+        }
     )
 
     with (
@@ -105,12 +107,14 @@ def test_detail_fetches_skip_sleep_and_short_circuit_when_rotating_proxies() -> 
 
     sleeps: list[float] = []
     scraper = LinkedIn()
-    inp = ScraperInput(
-        site_name=[Site.LINKEDIN],
-        search_term="software engineer",
-        results_wanted=3,
-        fetch_description=True,
-        proxies=["http://p1:8080", "http://p2:8080"],
+    inp = ScraperInput.model_validate(
+        {
+            "site_name": [Site.LINKEDIN],
+            "search_term": "software engineer",
+            "results_wanted": 3,
+            "fetch_description": True,
+            "proxies": ["http://p1:8080", "http://p2:8080"],
+        }
     )
 
     with (
