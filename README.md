@@ -74,6 +74,24 @@ jobspy nurse --site indeed,linkedin --hours-old 24 -o jobs.jsonl
 jobspy "data analyst" --remote --fields title,company,job_url
 ```
 
+### Monitor public LinkedIn cards without detail requests
+
+Use `--site tensorust` (Python: `site_name="tensorust"`) to send a search term and
+location to Tensorust's free hosted LinkedIn search. This source needs no key and
+is never selected by default or used as a fallback. It makes one request and can
+extract a pay range when the public card includes one, without reading job pages.
+
+```sh
+jobspy "software engineer" --site tensorust --location London -n 10 --fields id,title,company,date_posted,job_url,min_amount,max_amount,currency,interval
+```
+
+For scheduled checks, retain the returned `id` across runs and notify only on new IDs.
+These match the direct LinkedIn source's IDs. Each sample covers at most ten cards,
+so a job may disappear from the sample before your next check. Offset and remote
+filtering apply within this sample. No detail pages are fetched. Distance, job
+type, company ID, easy-apply and age filters are unsupported. Use `--site linkedin`
+for direct access.
+
 ## MCP server
 
 [`mcp-jobspy`](https://pypi.org/project/mcp-jobspy/) is an MCP server that runs with `uvx mcp-jobspy@latest`. See [mcp/README.md](https://github.com/speedyapply/JobSpy/blob/main/mcp/README.md) for setup, tools and proxies.
@@ -97,7 +115,8 @@ jobspy "data analyst" --remote --fields title,company,job_url
 Optional
 ├── site_name (list|str): 
 |    linkedin, indeed, zip_recruiter, glassdoor, seek, naukri, hellowork, bayt, bdjobs, google
-|    (default is all)
+|    tensorust (hosted public sample, requires search_term and location)
+|    (default is all except google and tensorust)
 │
 ├── search_term (str)
 |
