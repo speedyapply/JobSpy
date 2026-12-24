@@ -29,6 +29,7 @@ dynamic = ["classifiers"]
 
 [project.optional-dependencies]
 mcp = ["mcp>=2.3.0"]
+webrouter = ["webrouter>=0.17; python_version >= '3.11'"]
 
 [project.scripts]
 jobspy = "jobspy.cli:main"

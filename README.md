@@ -161,6 +161,11 @@ Optional
 |
 ├── ca_cert (str)
 |    path to CA Certificate file for proxies
+│
+├── webrouter_fallback (bool):
+|    with fetch_description, reads a LinkedIn job page that LinkedIn blocks (429, auth wall)
+|    through WebRouter instead of leaving it without a description.
+|    Needs pip install "python-jobspy[webrouter]" (Python 3.11+); see below
 ```
 
 ## Supported Countries for Job Searching
@@ -241,7 +246,7 @@ BDJobs searches Bangladesh. `location` takes a division or district, e.g. `"Dhak
 * Indeed is the best scraper currently with no rate limiting.  
 * Indeed's `date_posted` is the day a job was added to Indeed, the same date `hours_old` filters on.  
 * Most job board endpoints are capped at around 1000 jobs on a given search.  
-* LinkedIn rate limits bursts of requests with a 429, which clears within about a minute. Use proxies for larger searches.
+* LinkedIn rate limits bursts of requests with a 429, which clears within about a minute. Use proxies for larger searches, or `webrouter_fallback=True` to read the blocked job pages through [WebRouter](https://github.com/Nimbleway/webrouter). It runs on WebRouter's keyless backends only (no account, and API keys in your environment are not used); a page they can't read still comes back without a description, with a warning.
 * Glassdoor rate limits above about 2 requests a second.
 
 ## Frequently Asked Questions

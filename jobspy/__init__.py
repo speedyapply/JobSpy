@@ -10,6 +10,7 @@ from typing import get_args
 import pandas as pd
 from pydantic import ValidationError
 
+from jobspy import webrouter
 from jobspy.bayt import Bayt
 from jobspy.bdjobs import BDJobs
 from jobspy.glassdoor import Glassdoor
@@ -82,6 +83,7 @@ def scrape_jobs(
     verbose: int | None = 1,
     user_agent: str | None = None,
     fetch_description: bool | None = False,
+    webrouter_fallback: bool | None = False,
 ) -> pd.DataFrame:
     """
     Scrapes job data from job boards concurrently
@@ -106,6 +108,8 @@ def scrape_jobs(
             shown = type(value).__name__ if name == "proxies" else repr(value)
             messages.append(f"Invalid {name}: {shown}. {error['msg']}")
         raise ValueError("; ".join(messages)) from None
+    if scraper_input.webrouter_fallback and not webrouter.available():
+        raise ValueError(webrouter.INSTALL)
     if scraper_input.linkedin_fetch_description:
         warnings.warn(
             "linkedin_fetch_description is deprecated; use fetch_description",
