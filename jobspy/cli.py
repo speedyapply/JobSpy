@@ -134,6 +134,17 @@ def parser() -> argparse.ArgumentParser:
         help="fetch each job's page (one request per job)",
     )
     add("--description-format", metavar="F", help="markdown (default), html, plain")
+    add(
+        "--jobylon-max-pages",
+        metavar="N",
+        help="maximum Jobylon detail pages (default 50)",
+    )
+    add(
+        "--exclude-sites",
+        type=commas,
+        metavar="LIST",
+        help="boards to omit from the selected sources",
+    )
     add("--enforce-annual-salary", action="store_true", help="convert pay to yearly")
     add(
         "--linkedin-company-ids",

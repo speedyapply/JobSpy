@@ -239,6 +239,7 @@ class Site(Enum):
     BDJOBS = "bdjobs"
     HELLOWORK = "hellowork"
     SEEK = "seek"
+    JOBYLON = "jobylon"
 
 
 class ScraperInput(BaseModel):
@@ -259,6 +260,9 @@ class ScraperInput(BaseModel):
     linkedin_fetch_description: bool = False
     """Deprecated since 1.2.0: use fetch_description; will be removed in 2.0."""
     linkedin_company_ids: list[int] | None = None
+    jobylon_max_pages: int = Field(50, ge=1)
+    jobylon_location_aliases: dict[str, str] = {}
+    exclude_sites: list[Site] = []
     description_format: DescriptionFormat = DescriptionFormat.MARKDOWN
 
     results_wanted: int = Field(15, ge=1)
@@ -269,7 +273,7 @@ class ScraperInput(BaseModel):
     user_agent: str | None = None
     verbose: int = Field(1, ge=0, le=2)
 
-    @field_validator("site_name", "proxies", mode="before")
+    @field_validator("site_name", "proxies", "exclude_sites", mode="before")
     @classmethod
     def _one_or_several(cls, value: object) -> object:
         return [value] if isinstance(value, (str, Enum)) else value

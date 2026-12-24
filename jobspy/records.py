@@ -15,7 +15,7 @@ PREVIEW = (
 DEFAULT_SITES = ["indeed", "linkedin", "zip_recruiter", "glassdoor"]
 REGIONAL = (
     "bayt (Middle East), naukri (India), bdjobs (Bangladesh), hellowork (France), "
-    "seek (SEEK, JobStreet and Jobsdb; set the country)"
+    "seek (SEEK, JobStreet and Jobsdb; set the country), jobylon (public vacancies)"
 )
 FORMATS = (".csv", ".json", ".jsonl")
 

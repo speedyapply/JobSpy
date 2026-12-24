@@ -16,6 +16,7 @@ from jobspy.glassdoor import Glassdoor
 from jobspy.google import Google
 from jobspy.hellowork import HelloWork
 from jobspy.indeed import Indeed
+from jobspy.jobylon import Jobylon
 from jobspy.linkedin import LinkedIn
 from jobspy.model import (
     Country,
@@ -46,6 +47,7 @@ SCRAPER_MAPPING: dict[Site, type[Scraper]] = {
     Site.BDJOBS: BDJobs,
     Site.HELLOWORK: HelloWork,
     Site.SEEK: Seek,
+    Site.JOBYLON: Jobylon,
 }
 
 column_types = {
@@ -82,6 +84,9 @@ def scrape_jobs(
     verbose: int | None = 1,
     user_agent: str | None = None,
     fetch_description: bool | None = False,
+    jobylon_max_pages: int = 50,
+    jobylon_location_aliases: dict[str, str] | None = None,
+    exclude_sites: Iterable[str | Site] | None = None,
 ) -> pd.DataFrame:
     """
     Scrapes job data from job boards concurrently
@@ -122,7 +127,14 @@ def scrape_jobs(
 
     with ThreadPoolExecutor() as executor:
         results = list(
-            executor.map(scrape_site, dict.fromkeys(scraper_input.site_name))
+            executor.map(
+                scrape_site,
+                dict.fromkeys(
+                    site
+                    for site in scraper_input.site_name
+                    if site not in scraper_input.exclude_sites
+                ),
+            )
         )
 
     rows = [

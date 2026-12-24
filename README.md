@@ -13,7 +13,7 @@
 
 **JobSpy** is a job scraping library that aggregates jobs from popular job boards with one tool:
 
-- Scrapes job postings from **LinkedIn**, **Indeed**, **ZipRecruiter**, **Glassdoor**, **SEEK** (with **JobStreet** & **Jobsdb**), **Naukri**, **HelloWork**, **Bayt** & **BDJobs** concurrently
+- Scrapes job postings from **LinkedIn**, **Indeed**, **Jobylon**, **ZipRecruiter**, **Glassdoor**, **SEEK** (with **JobStreet** & **Jobsdb**), **Naukri**, **HelloWork**, **Bayt** & **BDJobs** concurrently
 - Aggregates the job postings in a dataframe
 - Proxy support to bypass blocking
 
@@ -30,6 +30,9 @@ pip install -U python-jobspy
 _Python version >= [3.10](https://www.python.org/downloads/release/python-3100/) required_
 
 ## Usage
+
+For source development and region-independent JSON profiles, see
+[adding sources](docs/adding-sources.md) and [search profiles](docs/profiles.md).
 
 ```python
 from jobspy import scrape_jobs
@@ -96,8 +99,8 @@ jobspy "data analyst" --remote --fields title,company,job_url
 ```plaintext
 Optional
 ├── site_name (list|str): 
-|    linkedin, indeed, zip_recruiter, glassdoor, seek, naukri, hellowork, bayt, bdjobs, google
-|    (default is all)
+|    linkedin, indeed, jobylon, zip_recruiter, glassdoor, seek, naukri, hellowork, bayt, bdjobs, google
+|    (default is all except google)
 │
 ├── search_term (str)
 |
@@ -153,6 +156,15 @@ Optional
 ├── linkedin_company_ids (list[int]): 
 |    searches for linkedin jobs with specific company ids
 |
+├── jobylon_max_pages (int):
+|    maximum Jobylon vacancy detail requests (default 50, minimum 1)
+|
+├── jobylon_location_aliases (dict[str, str]):
+|    optional localized country/address aliases, supplied by a caller or profile
+|
+├── exclude_sites (list[str]):
+|    sources to omit from the selected boards, including the default selection
+|
 ├── country_indeed (str): 
 |    picks the country site on Indeed, Glassdoor & SEEK (default is usa; see below for the names)
 |
@@ -164,6 +176,16 @@ Optional
 ```
 
 ## Supported Countries for Job Searching
+
+### Jobylon
+
+Searches public vacancies from Jobylon's sitemap and parses vacancy JSON-LD.
+`location` filters published addresses; localized country names and country codes
+can be mapped with `jobylon_location_aliases`. It matches all keyword words in
+title/company URL slugs, within `jobylon_max_pages`, and skips external redirects.
+Descriptions are included because a detail request is already needed for locations.
+Errors and exhausted-budget warnings use the same `jobs.attrs` contract as other boards.
+See [profile documentation](docs/profiles.md) for limitations.
 
 ### LinkedIn
 

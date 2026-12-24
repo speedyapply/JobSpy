@@ -7,7 +7,7 @@
   <a href="https://discord.gg/v7WdHnrNcN"><img src="https://img.shields.io/discord/1227411661221269565?label=discord&logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
-[JobSpy](https://github.com/speedyapply/JobSpy)'s MCP server lets AI agents search LinkedIn, Indeed, Glassdoor, ZipRecruiter, Bayt, Naukri, BDJobs, HelloWork and SEEK (with JobStreet and Jobsdb). It installs [`python-jobspy[mcp]`](https://pypi.org/project/python-jobspy/) at the same version and runs its `mcp-jobspy` command.
+[JobSpy](https://github.com/speedyapply/JobSpy)'s MCP server lets AI agents search LinkedIn, Indeed, Jobylon, Glassdoor, ZipRecruiter, Bayt, Naukri, BDJobs, HelloWork and SEEK (with JobStreet and Jobsdb). It installs [`python-jobspy[mcp]`](https://pypi.org/project/python-jobspy/) at the same version and runs its `mcp-jobspy` command.
 
 ## Setup
 
@@ -34,6 +34,11 @@ claude mcp add jobspy -- uvx mcp-jobspy@latest
 
 - `search_jobs` searches the boards and returns a preview of each job with a search id. It takes JobSpy's search options (keywords, location, boards, number per board, posting age, remote, job type and more) and can save every record to a `.csv`, `.json` or `.jsonl` file.
 - `get_job_details` returns the full records of chosen jobs from a search, without searching again.
+
+For Jobylon, select `site_name=["jobylon"]`. `jobylon_max_pages` bounds vacancy
+detail requests; `jobylon_location_aliases` maps localized country/address names.
+Jobylon matches title/company URL slugs and always fetches details for locations,
+so descriptions are included without `fetch_description`.
 
 ## Proxies
 

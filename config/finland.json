@@ -1,0 +1,40 @@
+{
+  "scrape": {
+    "site_name": ["linkedin", "jobylon", "indeed", "google"],
+    "search_term": "AI engineer",
+    "country_indeed": "finland",
+    "results_wanted": 25,
+    "hours_old": null,
+    "distance": 0,
+    "is_remote": false,
+    "fetch_description": false,
+    "jobylon_max_pages": 50,
+    "jobylon_location_aliases": {"Suomi": "Finland", "FI": "Finland", "Sverige": "Sweden", "SE": "Sweden"},
+    "description_format": "markdown",
+    "enforce_annual_salary": false,
+    "verbose": 1
+  },
+  "locations": [
+    {"query": "Helsinki, Finland", "city": "Helsinki"},
+    {"query": "Espoo, Finland", "city": "Espoo"}
+  ],
+  "disabled_sources": ["glassdoor", "zip_recruiter", "bayt", "naukri", "bdjobs"],
+  "google_search_template": "{search_term} jobs in {location}",
+  "testing": {
+    "results_wanted": 5,
+    "hours_old": null,
+    "jobylon_max_pages": 40,
+    "timeout_seconds": 90,
+    "workers": 3,
+    "output_subdirectory": "source-check-active"
+  },
+  "discovery_domains": {
+    "Duunitori": "duunitori.fi",
+    "Jobly": "jobly.fi",
+    "Job Market Finland": "tyomarkkinatori.fi",
+    "Work in Finland": "workinfinland.com",
+    "Kuntarekry": "kuntarekry.fi",
+    "Valtiolle": "valtiolle.fi"
+  },
+  "output_directory": "output/finland"
+}
