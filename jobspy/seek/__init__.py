@@ -172,22 +172,17 @@ class Seek(Scraper):
         match = salary_pattern.fullmatch(job.salaryLabel or "")
         if not match:
             return Compensation()
-        symbol = match["symbol"].strip()
-        if not job.currencyLabel and symbol not in (
-            market.currency_symbol,
-            market.currency,
-        ):
+        symbols = (market.currency_symbol, market.currency)
+        if not job.currencyLabel and match["symbol"].strip() not in symbols:
             return Compensation()
-
-        def amount(digits: str, k: str | None) -> float:
-            return float(thousands_separator.sub("", digits).replace(",", ".")) * (
-                1000 if k else 1
+        low, high = (
+            float(
+                thousands_separator.sub("", amount).replace(",", ".").replace("k", "e3")
             )
-
-        low = amount(match["low"], match["low_k"])
-        high = amount(match["high"], match["high_k"]) if match["high"] else low
+            for amount in (match["low"], match["high"] or match["low"])
+        )
         return Compensation(
-            interval=pay_intervals[match["unit"] or match["unit_short"]],
+            interval=pay_intervals[match["unit"]],
             min_amount=low,
             max_amount=high,
             currency=job.currencyLabel or market.currency,
