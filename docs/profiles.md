@@ -1,5 +1,8 @@
 # Configurable search profiles
 
+For recurring searches with configurable matching and optional Linear tracking, see
+[scheduled searches](scheduled-searches.md).
+
 Use uv for setup and execution:
 
 ```sh

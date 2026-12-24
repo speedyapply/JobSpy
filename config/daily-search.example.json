@@ -1,0 +1,217 @@
+{
+  "name": "Example candidate",
+  "resume_path": "resumes/master.md",
+  "timezone": "UTC",
+  "output_directory": "output/daily-search",
+  "credentials_file": "~/.config/jobspy/linear.env",
+  "searches": [
+    {
+      "id": "example-intern",
+      "track": "intern",
+      "settings": {
+        "site_name": [
+          "indeed"
+        ],
+        "location": "United States",
+        "country_indeed": "usa",
+        "search_term": "AI research intern",
+        "results_wanted": 10,
+        "fetch_description": true,
+        "hours_old": 168,
+        "description_format": "markdown",
+        "verbose": 0
+      }
+    }
+  ],
+  "role_searches": {
+    "roles": [
+      {
+        "id": "ai-scientist",
+        "query": "AI scientist"
+      },
+      {
+        "id": "ai-engineer",
+        "query": "AI engineer"
+      },
+      {
+        "id": "forward-deployed-engineer",
+        "query": "forward deployed engineer"
+      },
+      {
+        "id": "forward-deployment-engineer",
+        "query": "forward deployment engineer"
+      },
+      {
+        "id": "agent-engineer",
+        "query": "agent engineer"
+      },
+      {
+        "id": "agent-scientist",
+        "query": "agent scientist"
+      },
+      {
+        "id": "applied-scientist",
+        "query": "applied scientist"
+      },
+      {
+        "id": "ml-engineer",
+        "query": "machine learning engineer"
+      },
+      {
+        "id": "ai-cloud-engineer",
+        "query": "AI cloud engineer"
+      },
+      {
+        "id": "gpu-cluster-engineer",
+        "query": "GPU cluster engineer"
+      },
+      {
+        "id": "hpc-engineer",
+        "query": "HPC engineer"
+      }
+    ],
+    "settings": {
+      "results_wanted": 10,
+      "fetch_description": true,
+      "description_format": "markdown",
+      "hours_old": 168,
+      "verbose": 0
+    },
+    "markets": [
+      {
+        "id": "example-market",
+        "settings": {
+          "site_name": [
+            "indeed"
+          ],
+          "location": "United States",
+          "country_indeed": "usa"
+        }
+      }
+    ]
+  },
+  "search_timeout_seconds": 60,
+  "search_pause_seconds": 5,
+  "max_new_issues": 10,
+  "linear": {
+    "team_id": "",
+    "state_id": "",
+    "project_id": "",
+    "assignee_id": "",
+    "template_id": "",
+    "priority": 4
+  },
+  "matching": {
+    "minimum_score": 6,
+    "minimum_description_characters": 160,
+    "maximum_age_days": 45,
+    "role_pattern": "research|scientist|engineer|科学家|研究|算法|工程师|(?:\\bAI\\b|\\bML\\b|gen[ -]?ai|machine learning|agent)[^\\n]*(?:intern|trainee|student)|(?:cloud|\\bHPC\\b|GPU|compute|cluster|infrastructure|platform)[^\\n]*(?:administrator|specialist|intern|trainee)",
+    "exclude_title_pattern": "paralegal|solicitor|legal expert|sales|recruiter|principal|director|head of|vice president|\\bvp\\b|spoken.language|speech|robotic|firmware|quantum|量子|AI4Engineering",
+    "internship_pattern": "intern|trainee|working student|实习",
+    "exclude_nonintern_types": "contract|temporary|parttime|part.time",
+    "topics": [
+      {
+        "name": "post-training",
+        "pattern": "post[ -]?train|fine[ -]?tun|\\bsft\\b|supervised fine",
+        "points": 3,
+        "evidence": "Example evidence: supervised fine-tuning projects."
+      },
+      {
+        "name": "reinforcement learning",
+        "pattern": "reinforcement learning|\\bgrpo\\b|\\brlvr\\b|\\brlhf\\b|\\brlaif\\b|verifiable reward|reward model|\\bdpo\\b",
+        "points": 3,
+        "evidence": "Example evidence: reinforcement-learning experiments and reward evaluation."
+      },
+      {
+        "name": "distillation",
+        "pattern": "distill|on.policy|self.learning",
+        "points": 3,
+        "evidence": "Example evidence: knowledge-distillation experiments."
+      },
+      {
+        "name": "agents and tool use",
+        "pattern": "agentic|\\bagents?\\b|tool[ -]?use|tool execution|multi.step|long.horizon",
+        "points": 3,
+        "evidence": "Example evidence: agent orchestration and tool-integration projects."
+      },
+      {
+        "name": "reasoning",
+        "pattern": "reasoning|multi.hop",
+        "points": 2,
+        "evidence": "Example evidence: model reasoning benchmarks."
+      },
+      {
+        "name": "long context",
+        "pattern": "long.context|long.horizon|\\bmemory\\b",
+        "points": 2,
+        "evidence": "Example evidence: long-context evaluation projects."
+      },
+      {
+        "name": "knowledge adaptation",
+        "pattern": "knowledge edit|continual learn|knowledge internal|self.improv",
+        "points": 2,
+        "evidence": "Example evidence: continual-learning experiments."
+      },
+      {
+        "name": "retrieval and RAG",
+        "pattern": "\\brag\\b|retrieval.augmented|hybrid retrieval|rerank|vector (?:search|database)|semantic search",
+        "points": 3,
+        "evidence": "Example evidence: retrieval-augmented generation and reranking."
+      },
+      {
+        "name": "AI application engineering",
+        "pattern": "langgraph|langchain|LLM (?:application|integration)|generative AI (?:application|solution)|GenAI (?:application|solution)|agent (?:orchestration|workflow)|tool (?:calling|integration)|function calling",
+        "points": 3,
+        "evidence": "Example evidence: LangGraph or similar application development."
+      },
+      {
+        "name": "ML and model engineering",
+        "pattern": "\\bpytorch\\b|\\bjax\\b|hugging[ -]?face|transformers|\\bvllm\\b|\\bverl\\b|multi[ -]?gpu|model (?:training|serving|inference)|distributed training",
+        "points": 2,
+        "evidence": "Example evidence: model training with PyTorch or JAX."
+      },
+      {
+        "name": "evaluation and data pipelines",
+        "pattern": "(?:model|agent|LLM|AI) (?:evaluation|benchmark)|evaluation (?:pipeline|framework|suite)|data (?:pipeline|curation)|synthetic data|experiment tracking",
+        "points": 2,
+        "evidence": "Example evidence: data and evaluation pipeline development."
+      }
+    ],
+    "preferred_region_pattern": "",
+    "unsupported_requirement_pattern": "(?:[5-9]|1\\d)\\+?\\s*years?\\s+of\\s+(?:applied ML or IR research|industry|commercial|professional)|some experience[^\\n]{0,100}(?:CAD|CAE|semiconductor simulation|EDA)",
+    "role_bonus_pattern": "research|scientist|研究|科学|(?:\\bAI\\b|\\bML\\b|\\bLLM\\b|gen[ -]?ai|generative AI|machine learning|agent(?:ic)?|forward[ -]deploy(?:ed|ment))[^\\n]*engineer|(?:人工智能|机器学习|大模型)[^\\n]*工程师",
+    "minimum_topics": 2,
+    "weak_match": {
+      "minimum_score": 2,
+      "maximum_score": 5,
+      "max_issues_per_run": 2,
+      "role_pattern": "cloud|infrastructure|platform|\\bmlops\\b|\\bhpc\\b|\\bgpu\\b|cluster|compute|supercomput",
+      "topics": [
+        {
+          "name": "AI public cloud",
+          "pattern": "\\bAWS\\b|Amazon Web Services|\\bGCP\\b|Google Cloud|\\bAzure\\b|Oracle Cloud|Alibaba Cloud|Tencent Cloud|Huawei Cloud",
+          "points": 2,
+          "requires_ai": true,
+          "evidence": "Example evidence: cloud projects; verify platform-specific operational experience."
+        },
+        {
+          "name": "large-scale compute clusters",
+          "pattern": "\\bHPC\\b|\\bSLURM\\b|(?:GPU|compute|training|supercomputing) clusters?|large.scale (?:compute|computing)|supercomput(?:er|ing)|multi.node (?:training|computing)",
+          "points": 2,
+          "requires_ai": false,
+          "evidence": "Example evidence: compute-cluster usage; verify administration experience."
+        },
+        {
+          "name": "infrastructure tooling",
+          "pattern": "\\bDocker\\b|\\bKubernetes\\b|\\bterraform\\b|\\bLinux\\b|\\bBash\\b|\\bSLURM\\b",
+          "points": 1,
+          "support_only": true,
+          "evidence": "Example evidence: Linux and containers. Kubernetes and Terraform experience is not established in this sample profile."
+        }
+      ],
+      "ai_workload_pattern": "\\b(?:AI|ML|machine learning|generative AI|GenAI|deep learning)\\b[ /-]*(?:workloads?|cloud|infrastructure|platform|services?|systems?|models?|deployment)|(?:host|deploy|run|serve|train)[^\\n.]{0,80}\\b(?:AI|ML|machine learning|deep learning)\\b|(?:AWS|Azure|Google Cloud|cloud)[ /-]+(?:AI|ML)\\b|model (?:serving|deployment|hosting)|(?:GPU|inference|training) workloads"
+    },
+    "relevance_pattern": "\\bllms?\\b|large language|language model|foundation model|generative ai|\\bgen[ -]?ai\\b|\\bnlp\\b|natural language|artificial intelligence|\\bAI\\b|machine learning|大模型|人工智能|机器学习"
+  },
+  "candidate_availability": "Replace this text with your confirmed availability and location preferences."
+}
