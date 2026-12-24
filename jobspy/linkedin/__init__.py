@@ -1,341 +1,253 @@
 from __future__ import annotations
 
-import math
 import random
+import re
 import time
-from datetime import datetime
-from typing import Optional
-from urllib.parse import urlparse, urlunparse, unquote
+from datetime import date
+from urllib.parse import urlparse
 
-import regex as re
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
-from jobspy.exception import LinkedInException
-from jobspy.linkedin.constant import headers
-from jobspy.linkedin.util import (
-    is_job_remote,
-    job_type_code,
-    parse_job_type,
-    parse_job_level,
-    parse_company_industry
+from jobspy.linkedin.constant import (
+    currencies,
+    empty_page,
+    headers,
+    hourly_threshold,
+    jobs_per_page,
+    lower_limit,
+    max_results,
+    monthly_threshold,
+    pay_intervals,
+    salary_range,
+    upper_limit,
 )
+from jobspy.linkedin.util import criteria, is_job_remote, parse_location
 from jobspy.model import (
-    JobPost,
-    Location,
-    JobResponse,
-    Country,
     Compensation,
-    DescriptionFormat,
+    CompensationInterval,
+    Country,
+    JobPost,
     Scraper,
     ScraperInput,
-    Site,
+    annual_factor,
 )
 from jobspy.util import (
-    extract_emails_from_text,
-    currency_parser,
-    markdown_converter,
-    plain_converter,
+    RequestsRotating,
+    check_status,
     create_session,
-    remove_attributes,
-    create_logger,
+    description_fields,
+    get_enum_from_job_type,
+    plain_converter,
 )
-
-log = create_logger("LinkedIn")
 
 
 class LinkedIn(Scraper):
     base_url = "https://www.linkedin.com"
-    delay = 3
-    band_delay = 4
-    jobs_per_page = 25
+    delay = (3, 7)
 
-    def __init__(
-        self, proxies: list[str] | str | None = None, ca_cert: str | None = None, user_agent: str | None = None
-    ):
-        """
-        Initializes LinkedInScraper with the LinkedIn job search url
-        """
-        super().__init__(Site.LINKEDIN, proxies=proxies, ca_cert=ca_cert)
-        self.session = create_session(
-            proxies=self.proxies,
-            ca_cert=ca_cert,
-            is_tls=False,
-            has_retry=True,
-            delay=5,
-            clear_cookies=True,
-        )
-        self.session.headers.update(headers)
-        self.scraper_input = None
-        self.country = "worldwide"
-        self.job_url_direct_regex = re.compile(r'(?<=\?url=)[^"]+')
-
-    def scrape(self, scraper_input: ScraperInput) -> JobResponse:
-        """
-        Scrapes LinkedIn for jobs with scraper_input criteria
-        :param scraper_input:
-        :return: job_response
-        """
+    def scrape(self, scraper_input: ScraperInput) -> list[JobPost]:
         self.scraper_input = scraper_input
+        self.session = create_session(
+            RequestsRotating(scraper_input.proxies, clear_cookies=True),
+            scraper_input,
+            headers,
+        )
+        for name in ("is_remote", "job_type"):
+            if getattr(scraper_input, name):
+                self.warn(f"{name} isn't supported, ignoring it")
+        params = self._search_params()
         job_list: list[JobPost] = []
-        seen_ids = set()
-        start = scraper_input.offset // 10 * 10 if scraper_input.offset else 0
-        request_count = 0
-        seconds_old = (
-            scraper_input.hours_old * 3600 if scraper_input.hours_old else None
-        )
-        continue_search = (
-            lambda: len(job_list) < scraper_input.results_wanted and start < 1000
-        )
-        while continue_search():
-            request_count += 1
-            log.info(
-                f"search page: {request_count} / {math.ceil(scraper_input.results_wanted / 10)}"
-            )
-            params = {
-                "keywords": scraper_input.search_term,
-                "location": scraper_input.location,
-                "distance": scraper_input.distance,
-                "f_WT": 2 if scraper_input.is_remote else None,
-                "f_JT": (
-                    job_type_code(scraper_input.job_type)
-                    if scraper_input.job_type
-                    else None
-                ),
-                "pageNum": 0,
-                "start": start,
-                "f_AL": "true" if scraper_input.easy_apply else None,
-                "f_C": (
-                    ",".join(map(str, scraper_input.linkedin_company_ids))
-                    if scraper_input.linkedin_company_ids
-                    else None
-                ),
-            }
-            if seconds_old is not None:
-                params["f_TPR"] = f"r{seconds_old}"
+        seen = set()
+        first_start = start = scraper_input.offset
+        page = 1
 
-            params = {k: v for k, v in params.items() if v is not None}
+        while len(job_list) < scraper_input.results_wanted and start < max_results:
+            if start > first_start:
+                time.sleep(random.uniform(*self.delay))
+            self.log.info(f"search page: {page}")
             try:
                 response = self.session.get(
-                    f"{self.base_url}/jobs-guest/jobs/api/seeMoreJobPostings/search?",
-                    params=params,
-                    timeout=10,
+                    f"{self.base_url}/jobs-guest/jobs/api/seeMoreJobPostings/search",
+                    params={**params, "start": start},
                 )
-                if response.status_code not in range(200, 400):
-                    if response.status_code == 429:
-                        err = (
-                            f"429 Response - Blocked by LinkedIn for too many requests"
-                        )
-                    else:
-                        err = f"LinkedIn response status code {response.status_code}"
-                        err += f" - {response.text}"
-                    log.error(err)
-                    return JobResponse(jobs=job_list)
+                check_status(response)
             except Exception as e:
-                if "Proxy responded with" in str(e):
-                    log.error(f"LinkedIn: Bad proxy")
-                else:
-                    log.error(f"LinkedIn: {str(e)}")
-                return JobResponse(jobs=job_list)
+                self.fail(str(e))
+                break
 
             soup = BeautifulSoup(response.text, "html.parser")
-            job_cards = soup.find_all("div", class_="base-search-card")
-            if len(job_cards) == 0:
-                return JobResponse(jobs=job_list)
+            job_cards = soup.find_all(class_="base-search-card")
+            if not job_cards:
+                if response.text.strip() != empty_page:
+                    self.fail("unexpected page with no jobs (blocked?)")
+                elif start:
+                    self.log.warning(
+                        f"empty page at start={start} (the end of the results, or throttled)"
+                    )
+                break
 
+            new_cards = []
             for job_card in job_cards:
-                href_tag = job_card.find("a", class_="base-card__full-link")
-                if href_tag and "href" in href_tag.attrs:
-                    href = href_tag.attrs["href"].split("?")[0]
-                    job_id = href.split("-")[-1]
+                job_id = str(job_card.get("data-entity-urn", "")).split(":")[-1]
+                if job_id and job_id not in seen:
+                    seen.add(job_id)
+                    new_cards.append((job_id, job_card))
 
-                    if job_id in seen_ids:
-                        continue
-                    seen_ids.add(job_id)
+            for job_id, job_card in new_cards:
+                try:
+                    job_post = self._process_job(job_card, job_id)
+                except Exception as e:
+                    self.log.warning(f"skipping job: {e}")
+                    continue
+                job_list.append(job_post)
+                if len(job_list) >= scraper_input.results_wanted:
+                    break
 
-                    try:
-                        fetch_desc = scraper_input.linkedin_fetch_description
-                        job_post = self._process_job(job_card, job_id, fetch_desc)
-                        if job_post:
-                            job_list.append(job_post)
-                        if not continue_search():
-                            break
-                    except Exception as e:
-                        raise LinkedInException(str(e))
+            if not new_cards or len(job_cards) < jobs_per_page:
+                break
+            start += jobs_per_page
+            page += 1
 
-            if continue_search():
-                time.sleep(random.uniform(self.delay, self.delay + self.band_delay))
-                start += len(job_cards)
+        return job_list
 
-        job_list = job_list[: scraper_input.results_wanted]
-        return JobResponse(jobs=job_list)
+    def _search_params(self) -> dict[str, str | int]:
+        scraper_input = self.scraper_input
+        params: dict[str, str | int | None] = {
+            "keywords": scraper_input.search_term,
+            "location": scraper_input.location,
+            "distance": scraper_input.distance,
+        }
+        if scraper_input.easy_apply:
+            params["f_AL"] = "true"
+        if scraper_input.linkedin_company_ids:
+            params["f_C"] = ",".join(map(str, scraper_input.linkedin_company_ids))
+        if scraper_input.hours_old:
+            params["f_TPR"] = f"r{scraper_input.hours_old * 3600}"
+        return {name: value for name, value in params.items() if value is not None}
 
-    def _process_job(
-        self, job_card: Tag, job_id: str, full_descr: bool
-    ) -> Optional[JobPost]:
-        salary_tag = job_card.find("span", class_="job-search-card__salary-info")
-
-        compensation = description = None
-        if salary_tag:
-            salary_text = salary_tag.get_text(separator=" ").strip()
-            salary_values = [currency_parser(value) for value in salary_text.split("-")]
-            salary_min = salary_values[0]
-            salary_max = salary_values[1]
-            currency = salary_text[0] if salary_text[0] != "$" else "USD"
-
-            compensation = Compensation(
-                min_amount=int(salary_min),
-                max_amount=int(salary_max),
-                currency=currency,
-            )
-
-        title_tag = job_card.find("span", class_="sr-only")
-        title = title_tag.get_text(strip=True) if title_tag else "N/A"
+    def _process_job(self, job_card: Tag, job_id: str) -> JobPost:
+        title_tag = job_card.find("h3", class_="base-search-card__title")
+        if title_tag is None:
+            raise ValueError("no title")
+        title = title_tag.get_text(strip=True)
 
         company_tag = job_card.find("h4", class_="base-search-card__subtitle")
-        company_a_tag = company_tag.find("a") if company_tag else None
-        company_url = (
-            urlunparse(urlparse(company_a_tag.get("href"))._replace(query=""))
-            if company_a_tag and company_a_tag.has_attr("href")
-            else ""
+        if company_tag is None:
+            raise ValueError("no company")
+        company_link = company_tag.find("a", href=True)
+        location_tag = job_card.find("span", class_="job-search-card__location")
+        if location_tag is None:
+            raise ValueError("no location")
+        location = parse_location(location_tag.text.strip())
+        time_tag = job_card.find("time")
+        try:
+            date_posted = (
+                date.fromisoformat(str(time_tag["datetime"])) if time_tag else None
+            )
+        except (TypeError, KeyError, ValueError):
+            date_posted = None
+        job_details = (
+            self._fetch_details(job_id) if self.scraper_input.fetch_description else {}
         )
-        company = company_a_tag.get_text(strip=True) if company_a_tag else "N/A"
-
-        metadata_card = job_card.find("div", class_="base-search-card__metadata")
-        location = self._get_location(metadata_card)
-
-        datetime_tag = (
-            metadata_card.find("time", class_="job-search-card__listdate")
-            if metadata_card
-            else None
-        )
-        date_posted = None
-        if datetime_tag and "datetime" in datetime_tag.attrs:
-            datetime_str = datetime_tag["datetime"]
-            try:
-                date_posted = datetime.strptime(datetime_str, "%Y-%m-%d")
-            except:
-                date_posted = None
-        job_details = {}
-        if full_descr:
-            job_details = self._get_job_details(job_id)
-            description = job_details.get("description")
-        is_remote = is_job_remote(title, description, location)
 
         return JobPost(
             id=f"li-{job_id}",
             title=title,
-            company_name=company,
-            company_url=company_url,
+            company=company_tag.get_text(strip=True),
+            company_url=str(company_link["href"]).split("?")[0]
+            if company_link
+            else None,
             location=location,
-            is_remote=is_remote,
+            is_remote=is_job_remote(title, location),
             date_posted=date_posted,
             job_url=f"{self.base_url}/jobs/view/{job_id}",
-            compensation=compensation,
-            job_type=job_details.get("job_type"),
-            job_level=job_details.get("job_level", "").lower(),
-            company_industry=job_details.get("company_industry"),
-            description=job_details.get("description"),
-            job_url_direct=job_details.get("job_url_direct"),
-            emails=extract_emails_from_text(description),
-            company_logo=job_details.get("company_logo"),
-            job_function=job_details.get("job_function"),
+        ).model_copy(update=job_details)
+
+    @staticmethod
+    def _parse_salary(text: str) -> Compensation:
+        """ "$117,000.00/yr - $234,000.00/yr" """
+        match = re.fullmatch(
+            r"([^\d\s]+) ?([\d,]+\.\d\d)(/\w+) - [^\d\s]+ ?([\d,]+\.\d\d)/\w+",
+            " ".join(text.split()),
+        )
+        if not match:
+            return Compensation()
+        currency, low, interval, high = match.groups()
+        return Compensation(
+            interval=pay_intervals.get(interval),
+            min_amount=float(low.replace(",", "")),
+            max_amount=float(high.replace(",", "")),
+            currency=currencies.get(currency, currency),
         )
 
-    def _get_job_details(self, job_id: str) -> dict:
+    @staticmethod
+    def _guess_salary(description: str | None) -> Compensation:
+        """The first "$min - $max" of the text; the interval from the size of the amounts"""
+        match = salary_range.search(description or "")
+        if not match:
+            return Compensation()
+        low, high = (float(match[i].replace(",", "")) for i in (1, 3))
+        if match[2] or match[4]:
+            low, high = (round(x * 1000, 2) if x < 1000 else x for x in (low, high))
+        if low < 1:
+            return Compensation()
+        if low < hourly_threshold:
+            interval, below = CompensationInterval.HOURLY, hourly_threshold
+        elif low < monthly_threshold:
+            interval, below = CompensationInterval.MONTHLY, monthly_threshold
+        else:
+            interval, below = CompensationInterval.YEARLY, upper_limit + 1
+        factor = annual_factor[interval.value]
+        if high >= below or not (
+            lower_limit <= low * factor < high * factor <= upper_limit
+        ):
+            return Compensation()
+        return Compensation(
+            interval=interval, min_amount=low, max_amount=high, currency="USD"
+        )
+
+    def _fetch_details(self, job_id: str) -> dict[str, object]:
         """
-        Retrieves job description and other job details by going to the job page url
-        :param job_page_url:
-        :return: dict
+        The job page's description, pay, logo and criteria; empty when the page can't be read
         """
         try:
-            response = self.session.get(
-                f"{self.base_url}/jobs/view/{job_id}", timeout=5
-            )
-            response.raise_for_status()
-        except:
+            response = self.session.get(f"{self.base_url}/jobs/view/{job_id}")
+            check_status(response)
+        except Exception as e:
+            self.warn(f"job {job_id}: {e}")
             return {}
-        if "linkedin.com/signup" in response.url:
+        path = urlparse(response.url).path
+        if not path.startswith("/jobs/view/"):
+            self.warn(f"job {job_id}: redirected to {path}")
             return {}
 
         soup = BeautifulSoup(response.text, "html.parser")
-        div_content = soup.find(
-            "div", class_=lambda x: x and "show-more-less-html__markup" in x
-        )
-        description = None
-        if div_content is not None:
-            div_content = remove_attributes(div_content)
-            description = div_content.prettify(formatter="html")
-            if self.scraper_input.description_format == DescriptionFormat.MARKDOWN:
-                description = markdown_converter(description)
-            elif self.scraper_input.description_format == DescriptionFormat.PLAIN:
-                description = plain_converter(description)
-        h3_tag = soup.find(
-            "h3", text=lambda text: text and "Job function" in text.strip()
-        )
-
-        job_function = None
-        if h3_tag:
-            job_function_span = h3_tag.find_next(
-                "span", class_="description__job-criteria-text"
-            )
-            if job_function_span:
-                job_function = job_function_span.text.strip()
-
-        company_logo = (
-            logo_image.get("data-delayed-url")
-            if (logo_image := soup.find("img", {"class": "artdeco-entity-image"}))
+        div_content = soup.find("div", class_="show-more-less-html__markup")
+        if div_content:
+            div_content.attrs.clear()
+        html = div_content.prettify(formatter="html") if div_content else None
+        fields = description_fields(html, self.scraper_input.description_format)
+        logo_image = soup.find("img", class_="artdeco-entity-image")
+        salary_tag = soup.find("div", class_="compensation__salary")
+        employment_type = criteria(soup, "Employment type")
+        job_type = (
+            get_enum_from_job_type(employment_type.lower().replace("-", ""))
+            if employment_type
             else None
         )
+        job_level = criteria(soup, "Seniority level")
+        pay = self._parse_salary(salary_tag.get_text() if salary_tag else "")
+        source = None
+        if pay == Compensation() and self.scraper_input.country_indeed == Country.USA:
+            pay, source = self._guess_salary(plain_converter(html)), "description"
         return {
-            "description": description,
-            "job_level": parse_job_level(soup),
-            "company_industry": parse_company_industry(soup),
-            "job_type": parse_job_type(soup),
-            "job_url_direct": self._parse_job_url_direct(soup),
-            "company_logo": company_logo,
-            "job_function": job_function,
+            **fields,
+            **pay.model_dump(),
+            "salary_source": source,
+            "job_type": [job_type] if job_type else None,
+            "job_level": job_level.lower() if job_level else None,
+            "job_function": criteria(soup, "Job function"),
+            "company_industry": criteria(soup, "Industries"),
+            "company_logo": logo_image.get("data-delayed-url") if logo_image else None,
         }
-
-    def _get_location(self, metadata_card: Optional[Tag]) -> Location:
-        """
-        Extracts the location data from the job metadata card.
-        :param metadata_card
-        :return: location
-        """
-        location = Location(country=Country.from_string(self.country))
-        if metadata_card is not None:
-            location_tag = metadata_card.find(
-                "span", class_="job-search-card__location"
-            )
-            location_string = location_tag.text.strip() if location_tag else "N/A"
-            parts = location_string.split(", ")
-            if len(parts) == 2:
-                city, state = parts
-                location = Location(
-                    city=city,
-                    state=state,
-                    country=Country.from_string(self.country),
-                )
-            elif len(parts) == 3:
-                city, state, country = parts
-                country = Country.from_string(country)
-                location = Location(city=city, state=state, country=country)
-        return location
-
-    def _parse_job_url_direct(self, soup: BeautifulSoup) -> str | None:
-        """
-        Gets the job url direct from job page
-        :param soup:
-        :return: str
-        """
-        job_url_direct = None
-        job_url_direct_content = soup.find("code", id="applyUrl")
-        if job_url_direct_content:
-            job_url_direct_match = self.job_url_direct_regex.search(
-                job_url_direct_content.decode_contents().strip()
-            )
-            if job_url_direct_match:
-                job_url_direct = unquote(job_url_direct_match.group())
-
-        return job_url_direct

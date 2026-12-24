@@ -1,219 +1,188 @@
 from __future__ import annotations
 
-import json
 import math
-import re
+import random
 import time
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
 
-from bs4 import BeautifulSoup
-
-from jobspy.ziprecruiter.constant import headers, get_cookie_data
-from jobspy.util import (
-    extract_emails_from_text,
-    create_session,
-    markdown_converter,
-    remove_attributes,
-    create_logger,
-)
 from jobspy.model import (
-    JobPost,
     Compensation,
-    Location,
-    JobResponse,
     Country,
-    DescriptionFormat,
+    JobPost,
+    JobType,
+    Location,
     Scraper,
     ScraperInput,
-    Site,
 )
-from jobspy.ziprecruiter.util import get_job_type_enum, add_params
-
-log = create_logger("ZipRecruiter")
+from jobspy.util import (
+    TLSRotating,
+    check_status,
+    create_session,
+    description_fields,
+    get_enum_from_job_type,
+    too_old,
+)
+from jobspy.ziprecruiter.constant import (
+    job_type_codes,
+    jobs_per_page,
+    pay_intervals,
+)
+from jobspy.ziprecruiter.model import EmploymentType, Job, JobDetails, JobSearch, Pay
+from jobspy.ziprecruiter.util import direct_url, page_values
 
 
 class ZipRecruiter(Scraper):
     base_url = "https://www.ziprecruiter.com"
-    api_url = "https://api.ziprecruiter.com"
+    delay = (3, 7)
 
-    def __init__(
-        self, proxies: list[str] | str | None = None, ca_cert: str | None = None, user_agent: str | None = None
-    ):
-        """
-        Initializes ZipRecruiterScraper with the ZipRecruiter job search url
-        """
-        super().__init__(Site.ZIP_RECRUITER, proxies=proxies)
-
-        self.scraper_input = None
-        self.session = create_session(proxies=proxies, ca_cert=ca_cert)
-        self.session.headers.update(headers)
-        self._get_cookies()
-
-        self.delay = 5
-        self.jobs_per_page = 20
-        self.seen_urls = set()
-
-    def scrape(self, scraper_input: ScraperInput) -> JobResponse:
-        """
-        Scrapes ZipRecruiter for jobs with scraper_input criteria.
-        :param scraper_input: Information about job search criteria.
-        :return: JobResponse containing a list of jobs.
-        """
+    def scrape(self, scraper_input: ScraperInput) -> list[JobPost]:
         self.scraper_input = scraper_input
+        self.session = create_session(TLSRotating(scraper_input.proxies), scraper_input)
+        if not scraper_input.proxies:
+            self.session.impersonate = "safari"
+        params = self._search_params()
         job_list: list[JobPost] = []
-        continue_token = None
+        seen: set[object] = set()
+        first_page = page = scraper_input.offset // jobs_per_page + 1
+        skip = scraper_input.offset % jobs_per_page
 
-        max_pages = math.ceil(scraper_input.results_wanted / self.jobs_per_page)
-        for page in range(1, max_pages + 1):
-            if len(job_list) >= scraper_input.results_wanted:
-                break
-            if page > 1:
-                time.sleep(self.delay)
-            log.info(f"search page: {page} / {max_pages}")
-            jobs_on_page, continue_token = self._find_jobs_in_page(
-                scraper_input, continue_token
-            )
-            if jobs_on_page:
-                job_list.extend(jobs_on_page)
-            else:
-                break
-            if not continue_token:
-                break
-        return JobResponse(jobs=job_list[: scraper_input.results_wanted])
-
-    def _find_jobs_in_page(
-        self, scraper_input: ScraperInput, continue_token: str | None = None
-    ) -> tuple[list[JobPost], str | None]:
-        """
-        Scrapes a page of ZipRecruiter for jobs with scraper_input criteria
-        :param scraper_input:
-        :param continue_token:
-        :return: jobs found on page
-        """
-        jobs_list = []
-        params = add_params(scraper_input)
-        if continue_token:
-            params["continue_from"] = continue_token
-        try:
-            res = self.session.get(f"{self.api_url}/jobs-app/jobs", params=params)
-            if res.status_code not in range(200, 400):
-                if res.status_code == 429:
-                    err = "429 Response - Blocked by ZipRecruiter for too many requests"
-                else:
-                    err = f"ZipRecruiter response status code {res.status_code}"
-                    err += f" with response: {res.text}"  # ZipRecruiter likely not available in EU
-                log.error(err)
-                return jobs_list, ""
-        except Exception as e:
-            if "Proxy responded with" in str(e):
-                log.error(f"Indeed: Bad proxy")
-            else:
-                log.error(f"Indeed: {str(e)}")
-            return jobs_list, ""
-
-        res_data = res.json()
-        jobs_list = res_data.get("jobs", [])
-        next_continue_token = res_data.get("continue", None)
-        with ThreadPoolExecutor(max_workers=self.jobs_per_page) as executor:
-            job_results = [executor.submit(self._process_job, job) for job in jobs_list]
-
-        job_list = list(filter(None, (result.result() for result in job_results)))
-        return job_list, next_continue_token
-
-    def _process_job(self, job: dict) -> JobPost | None:
-        """
-        Processes an individual job dict from the response
-        """
-        title = job.get("name")
-        job_url = f"{self.base_url}/jobs//j?lvk={job['listing_key']}"
-        if job_url in self.seen_urls:
-            return
-        self.seen_urls.add(job_url)
-
-        description = job.get("job_description", "").strip()
-        listing_type = job.get("buyer_type", "")
-        description = (
-            markdown_converter(description)
-            if self.scraper_input.description_format == DescriptionFormat.MARKDOWN
-            else description
-        )
-        company = job.get("hiring_company", {}).get("name")
-        country_value = "usa" if job.get("job_country") == "US" else "canada"
-        country_enum = Country.from_string(country_value)
-
-        location = Location(
-            city=job.get("job_city"), state=job.get("job_state"), country=country_enum
-        )
-        job_type = get_job_type_enum(
-            job.get("employment_type", "").replace("_", "").lower()
-        )
-        date_posted = datetime.fromisoformat(job["posted_time"].rstrip("Z")).date()
-        comp_interval = job.get("compensation_interval")
-        comp_interval = "yearly" if comp_interval == "annual" else comp_interval
-        comp_min = int(job["compensation_min"]) if "compensation_min" in job else None
-        comp_max = int(job["compensation_max"]) if "compensation_max" in job else None
-        comp_currency = job.get("compensation_currency")
-        description_full, job_url_direct = self._get_descr(job_url)
-
-        return JobPost(
-            id=f'zr-{job["listing_key"]}',
-            title=title,
-            company_name=company,
-            location=location,
-            job_type=job_type,
-            compensation=Compensation(
-                interval=comp_interval,
-                min_amount=comp_min,
-                max_amount=comp_max,
-                currency=comp_currency,
-            ),
-            date_posted=date_posted,
-            job_url=job_url,
-            description=description_full if description_full else description,
-            emails=extract_emails_from_text(description) if description else None,
-            job_url_direct=job_url_direct,
-            listing_type=listing_type,
-        )
-
-    def _get_descr(self, job_url):
-        res = self.session.get(job_url, allow_redirects=True)
-        description_full = job_url_direct = None
-        if res.ok:
-            soup = BeautifulSoup(res.text, "html.parser")
-            job_descr_div = soup.find("div", class_="job_description")
-            company_descr_section = soup.find("section", class_="company_description")
-            job_description_clean = (
-                remove_attributes(job_descr_div).prettify(formatter="html")
-                if job_descr_div
-                else ""
-            )
-            company_description_clean = (
-                remove_attributes(company_descr_section).prettify(formatter="html")
-                if company_descr_section
-                else ""
-            )
-            description_full = job_description_clean + company_description_clean
-
+        while len(job_list) < scraper_input.results_wanted:
+            if page > first_page:
+                time.sleep(random.uniform(*self.delay))
+            self.log.info(f"search page: {page}")
             try:
-                script_tag = soup.find("script", type="application/json")
-                if script_tag:
-                    job_json = json.loads(script_tag.string)
-                    job_url_val = job_json["model"].get("saveJobURL", "")
-                    m = re.search(r"job_url=(.+)", job_url_val)
-                    if m:
-                        job_url_direct = m.group(1)
-            except:
-                job_url_direct = None
+                # /jobs-search/1 redirects to /jobs-search
+                path = "/jobs-search" if page == 1 else f"/jobs-search/{page}"
+                response = self.session.get(self.base_url + path, params=params)
+                check_status(response)
+                search = JobSearch.model_validate(
+                    page_values(response.text, "jobKeysMap", "jobCards", "jobCount")
+                )
+                last_page = math.ceil(search.jobCount / jobs_per_page)
+                jobs = {job.get("listingKey"): job for job in search.jobs}
+                new_jobs = [job for key, job in jobs.items() if key not in seen]
+                seen.update(jobs)
+            except Exception as e:
+                self.fail(str(e))
+                break
 
-            if self.scraper_input.description_format == DescriptionFormat.MARKDOWN:
-                description_full = markdown_converter(description_full)
+            for job in new_jobs[skip if page == first_page else 0 :]:
+                try:
+                    job_post = self._process_job(job)
+                except Exception as e:
+                    self.log.warning(f"skipping job: {e}")
+                    continue
+                if job_post:
+                    job_list.append(job_post)
+                    if len(job_list) >= scraper_input.results_wanted:
+                        break
 
-        return description_full, job_url_direct
+            if not new_jobs or page >= last_page:
+                break
+            page += 1
 
-    def _get_cookies(self):
-        """
-        Sends a session event to the API with device properties.
-        """
-        url = f"{self.api_url}/jobs-app/event"
-        self.session.post(url, data=get_cookie_data)
+        return job_list
+
+    def _search_params(self) -> dict[str, str | int]:
+        search_term = self.scraper_input.search_term
+        job_type = self.scraper_input.job_type
+        if job_type == JobType.INTERNSHIP:
+            if "internship" not in (search_term or "").lower():
+                search_term = f"{search_term or ''} internship".strip()
+        elif job_type and job_type not in job_type_codes:
+            self.warn(f"job_type {job_type.value} isn't supported, ignoring it")
+        params: dict[str, str | int | None] = {
+            "search": search_term,
+            "location": self.scraper_input.location,
+            "radius": self.scraper_input.distance,
+        }
+        if hours_old := self.scraper_input.hours_old:
+            params["days"] = math.ceil(hours_old / 24)
+        if job_type in job_type_codes:
+            params["refine_by_employment"] = job_type_codes[job_type]
+        if self.scraper_input.is_remote:
+            params["refine_by_location_type"] = "only_remote"
+        if self.scraper_input.easy_apply:
+            params["refine_by_apply_type"] = "has_zipapply"
+        return {name: value for name, value in params.items() if value}
+
+    def _process_job(self, raw: object) -> JobPost | None:
+        job = Job.model_validate(raw)
+        posted = job.postedAtUtc
+        if too_old(posted.timestamp(), self.scraper_input.hours_old):
+            return None
+        job_type = self._parse_job_type(job.employmentTypes)
+        if self.scraper_input.job_type == JobType.INTERNSHIP and (
+            JobType.INTERNSHIP not in (job_type or [])
+        ):
+            return None
+
+        country = Country.CANADA if job.countryCode == "CA" else Country.USA
+        apply_url = job.applyButtonConfig.externalApplyUrl
+        job_post = JobPost(
+            id=f"zr-{job.listingKey}",
+            title=job.title,
+            company=job.name,
+            company_url=self.base_url + job.companyUrl if job.companyUrl else None,
+            company_logo=job.logoUrl,
+            location=Location(city=job.city, state=job.stateCode, country=country),
+            job_url=self.base_url + job.rawCanonicalZipJobPageUrl,
+            job_url_direct=direct_url(apply_url) if apply_url else None,
+            date_posted=posted.date(),
+            job_type=job_type,
+            # REMOTE or REMOTE_OPTIONAL
+            is_remote=any("REMOTE" in t.name for t in job.locationTypes),
+            **self._parse_salary(job.pay).model_dump(),
+        )
+        if self.scraper_input.fetch_description:
+            details = self._fetch_details(job.listingKey, job_post.job_url)
+            job_post = job_post.model_copy(update=details)
+        return job_post
+
+    @staticmethod
+    def _parse_job_type(types: list[EmploymentType]) -> list[JobType] | None:
+        names = (t.name.split("NAME_")[1].replace("_", "").lower() for t in types)
+        return [
+            t
+            for name in names
+            if (t := get_enum_from_job_type(name.replace("contractor", "contract")))
+        ] or None
+
+    @staticmethod
+    def _parse_salary(pay: Pay) -> Compensation:
+        if not pay.visible:
+            return Compensation()
+        if pay.currency is None:
+            raise ValueError("no pay currency")
+        return Compensation(
+            interval=pay_intervals.get(pay.interval or ""),
+            min_amount=pay.min,
+            max_amount=pay.max,
+            currency=pay.currency.removeprefix("PAY_CURRENCY_"),
+        )
+
+    def _fetch_details(self, job_id: str | None, job_url: str) -> dict[str, object]:
+        try:
+            response = self.session.get(job_url, allow_redirects=True)
+            check_status(response)
+            job = JobDetails.model_validate(
+                page_values(response.text, "jobDetails")["jobDetails"]
+            )
+            fields = description_fields(
+                job.htmlFullDescription, self.scraper_input.description_format
+            )
+        except Exception as e:
+            self.warn(f"job {job_id}: {e}")
+            return {}
+
+        industries = job.canonicalIndustries
+        website = job.canonicalWebsite
+        rating = job.rating
+        return {
+            **fields,
+            "company_industry": industries[0] if industries else None,
+            "company_url_direct": f"https://{website}" if website else None,
+            "company_num_employees": job.companySizeDisplay,
+            "company_addresses": job.hqLocation,
+            "company_description": job.about or job.description,
+            "company_rating": round(rating / 2, 2) if rating else None,
+        }
