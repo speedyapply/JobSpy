@@ -45,14 +45,18 @@ job_type_labels = {
 }
 
 pay_intervals = {
-    "hour": CompensationInterval.HOURLY,
-    "month": CompensationInterval.MONTHLY,
-    "year": CompensationInterval.YEARLY,
+    "per hour": CompensationInterval.HOURLY,
+    "per month": CompensationInterval.MONTHLY,
+    "per year": CompensationInterval.YEARLY,
+    "p.h.": CompensationInterval.HOURLY,
+    "p.m.": CompensationInterval.MONTHLY,
+    "p.a.": CompensationInterval.YEARLY,
 }
 
 salary_pattern = re.compile(
-    r"(?P<symbol>[^\d\s]+)\xa0?(?P<low>\d(?:[\d.,]*\d)?)"
-    r"(?: – (?P=symbol)\xa0?(?P<high>\d(?:[\d.,]*\d)?))? per (?P<unit>hour|month|year)"
+    r"(?P<symbol>[A-Z]{3} |[^\d\s]+)\xa0?(?P<low>\d(?:[\d.,]*\d)?k?)"
+    r"(?: [–-] (?:(?P=symbol)\xa0?)?(?P<high>\d(?:[\d.,]*\d)?k?))?"
+    r" (?P<unit>per (?:hour|month|year)|p\.[hma]\.)"
 )
 thousands_separator = re.compile(r"[.,](?=\d{3}(?!\d))")
 
