@@ -20,22 +20,22 @@ markets = {
         currency_symbol=currency_symbol,
     )
     for country, site_key, zone, domain, currency, currency_symbol in (
-        (Country.AUSTRALIA, "AU-Main", "anz-1", "au.seek.com", "AUD", "$"),
-        (Country.NEWZEALAND, "NZ-Main", "anz-2", "nz.seek.com", "NZD", "$"),
-        (Country.HONGKONG, "HK-Main", "asia-1", "hk.jobsdb.com", "HKD", "$"),
-        (Country.THAILAND, "TH-Main", "asia-3", "th.jobsdb.com", "THB", "฿"),
-        (Country.INDONESIA, "ID-Main", "asia-4", "id.jobstreet.com", "IDR", "Rp"),
-        (Country.MALAYSIA, "MY-Main", "asia-5", "my.jobstreet.com", "MYR", "RM"),
-        (Country.PHILIPPINES, "PH-Main", "asia-6", "ph.jobstreet.com", "PHP", "₱"),
-        (Country.SINGAPORE, "SG-Main", "asia-7", "sg.jobstreet.com", "SGD", "$"),
+        (Country.AUSTRALIA, "AU", "anz-1", "au.seek.com", "AUD", "$"),
+        (Country.NEWZEALAND, "NZ", "anz-2", "nz.seek.com", "NZD", "$"),
+        (Country.HONGKONG, "HK", "asia-1", "hk.jobsdb.com", "HKD", "$"),
+        (Country.THAILAND, "TH", "asia-3", "th.jobsdb.com", "THB", "฿"),
+        (Country.INDONESIA, "ID", "asia-4", "id.jobstreet.com", "IDR", "Rp"),
+        (Country.MALAYSIA, "MY", "asia-5", "my.jobstreet.com", "MYR", "RM"),
+        (Country.PHILIPPINES, "PH", "asia-6", "ph.jobstreet.com", "PHP", "₱"),
+        (Country.SINGAPORE, "SG", "asia-7", "sg.jobstreet.com", "SGD", "$"),
     )
 }
 
 job_type_codes = {
-    JobType.FULL_TIME: 242,
-    JobType.PART_TIME: 243,
-    JobType.CONTRACT: 244,
-    JobType.TEMPORARY: 244,
+    JobType.FULL_TIME: "242",
+    JobType.PART_TIME: "243",
+    JobType.CONTRACT: "244",
+    JobType.TEMPORARY: "244",
 }
 
 job_type_labels = {
@@ -60,8 +60,54 @@ salary_pattern = re.compile(
 )
 thousands_separator = re.compile(r"[.,](?=\d{3}(?!\d))")
 
-details_alias = """
-    j%s: jobDetails(id: "%s") {
+search_query = """
+query($params: JobSearchV6QueryInput!) {
+    jobSearchV6(params: $params) {
+        totalCount
+        location {
+            description
+        }
+        data {
+            id
+            title
+            companyName
+            advertiser {
+                description
+            }
+            listingDate {
+                dateTimeUtc
+            }
+            locations {
+                label
+            }
+            salaryLabel
+            currencyLabel
+            workTypes
+            workArrangements {
+                data {
+                    id
+                }
+            }
+            classifications {
+                classification {
+                    description
+                }
+            }
+            employer {
+                companyUrl
+            }
+            branding {
+                serpLogoUrl
+            }
+            solMetadata
+        }
+    }
+}
+"""
+
+details_query = """
+query($id: ID!, $zone: Zone!) {
+    jobDetails(id: $id) {
         job {
             content(platform: WEB)
         }
@@ -89,4 +135,5 @@ details_alias = """
             }
         }
     }
+}
 """
