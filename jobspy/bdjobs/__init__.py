@@ -1,9 +1,7 @@
 from __future__ import annotations
 
 import math
-import random
 import re
-import time
 from datetime import datetime
 from urllib.parse import urlparse
 
@@ -38,7 +36,6 @@ class BDJobs(Scraper):
     base_url = "https://bdjobs.com"
     search_url = "https://api.bdjobs.com/Jobs/api/JobSearch/GetJobSearch"
     details_url = "https://gateway.bdjobs.com/jobapply/api/JobSubsystem/Job-Details"
-    delay = (2, 5)
 
     def scrape(self, scraper_input: ScraperInput) -> list[JobPost]:
         self.scraper_input = scraper_input
@@ -51,8 +48,6 @@ class BDJobs(Scraper):
         page, skip = 1, scraper_input.offset
 
         while len(job_list) < scraper_input.results_wanted:
-            if page > 1:
-                time.sleep(random.uniform(*self.delay))
             self.log.info(f"search page: {page}")
             try:
                 response = self.session.get(

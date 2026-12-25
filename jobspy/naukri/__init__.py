@@ -1,9 +1,7 @@
 from __future__ import annotations
 
 import math
-import random
 import re
-import time
 from datetime import datetime
 
 from jobspy.model import (
@@ -53,7 +51,6 @@ class Naukri(Scraper):
     search_url = f"{base_url}/jobapi/v3/search"
     job_page_url = f"{base_url}/jobapi/v4/job"
     places_url = "https://taxonomy-suggest.naukri.com/suggest/taxonomyCommonSuggester"
-    delay = (3, 7)
 
     def scrape(self, scraper_input: ScraperInput) -> list[JobPost]:
         self.scraper_input = scraper_input
@@ -65,8 +62,6 @@ class Naukri(Scraper):
         skip = scraper_input.offset % jobs_per_page
 
         while len(job_list) < scraper_input.results_wanted:
-            if page > first_page:
-                time.sleep(random.uniform(*self.delay))
             self.log.info(f"search page: {page}")
             try:
                 response = self.session.get(
