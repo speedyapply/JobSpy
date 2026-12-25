@@ -54,6 +54,7 @@ def listing(title: str, names: Sequence[str]) -> str:
 EPILOG = "\n".join(
     [
         f"board names:\n  {', '.join(DEFAULT_SITES)} (default)",
+        "  cerulean (luxury industry worldwide)",
         textwrap.fill(REGIONAL, 78, initial_indent="  ", subsequent_indent="  ") + "\n",
         listing("job types", [t.value for t in JobType]),
         listing("default fields", PREVIEW),
