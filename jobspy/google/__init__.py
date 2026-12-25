@@ -33,8 +33,13 @@ class Google(Scraper):
         :param scraper_input: Information about job search criteria.
         :return: a list of jobs.
         """
-        self.scraper_input = scraper_input
-        self.scraper_input.results_wanted = min(900, scraper_input.results_wanted)
+        # Cap Google's page budget on a copy, not on the shared ScraperInput.
+        # scrape_jobs passes one ScraperInput to every site's thread, so mutating
+        # results_wanted here could also cap the other sites. (#460)
+        self.scraper_input = scraper_input.model_copy(
+            update={"results_wanted": min(900, scraper_input.results_wanted)}
+        )
+        scraper_input = self.scraper_input
 
         self.session = create_session(
             RequestsRotating(scraper_input.proxies), scraper_input
