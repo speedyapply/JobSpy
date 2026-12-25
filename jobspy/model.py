@@ -236,6 +236,7 @@ class Site(Enum):
     GOOGLE = "google"
     BAYT = "bayt"
     NAUKRI = "naukri"
+    NAUKRIGULF = "naukrigulf"
     BDJOBS = "bdjobs"
     HELLOWORK = "hellowork"
     SEEK = "seek"

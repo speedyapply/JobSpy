@@ -14,7 +14,8 @@ PREVIEW = (
 ).split()
 DEFAULT_SITES = ["indeed", "linkedin", "zip_recruiter", "glassdoor"]
 REGIONAL = (
-    "bayt (Middle East), naukri (India), bdjobs (Bangladesh), hellowork (France), "
+    "bayt (Middle East), naukri (India), naukrigulf (Middle East), "
+    "bdjobs (Bangladesh), hellowork (France), "
     "seek (SEEK, JobStreet and Jobsdb; set the country)"
 )
 FORMATS = (".csv", ".json", ".jsonl")
