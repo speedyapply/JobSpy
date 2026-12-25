@@ -13,7 +13,7 @@
 
 **JobSpy** is a job scraping library that aggregates jobs from popular job boards with one tool:
 
-- Scrapes job postings from **LinkedIn**, **Indeed**, **ZipRecruiter**, **Glassdoor**, **SEEK** (with **JobStreet** & **Jobsdb**), **Naukri**, **HelloWork**, **Bayt** & **BDJobs** concurrently
+- Scrapes job postings from **LinkedIn**, **Indeed**, **ZipRecruiter**, **Glassdoor**, **SEEK** (with **JobStreet** & **Jobsdb**), **Naukri**, **HelloWork**, **Bayt**, **BDJobs** & **Computrabajo** concurrently
 - Aggregates the job postings in a dataframe
 - Proxy support to bypass blocking
 
@@ -35,7 +35,7 @@ _Python version >= [3.10](https://www.python.org/downloads/release/python-3100/)
 from jobspy import scrape_jobs
 
 jobs = scrape_jobs(
-    site_name=["linkedin", "indeed", "zip_recruiter", "glassdoor"],  # also "seek", "naukri", "hellowork", "bayt", "bdjobs"
+    site_name=["linkedin", "indeed", "zip_recruiter", "glassdoor"],  # also "seek", "naukri", "hellowork", "bayt", "bdjobs", "computrabajo"
     search_term="software engineer",
     location="San Francisco, CA",
     results_wanted=20,
@@ -96,7 +96,7 @@ jobspy "data analyst" --remote --fields title,company,job_url
 ```plaintext
 Optional
 ├── site_name (list|str): 
-|    linkedin, indeed, zip_recruiter, glassdoor, seek, naukri, hellowork, bayt, bdjobs, google
+|    linkedin, indeed, zip_recruiter, glassdoor, seek, naukri, hellowork, bayt, bdjobs, computrabajo, google
 |    (default is all)
 │
 ├── search_term (str)
@@ -154,7 +154,7 @@ Optional
 |    searches for linkedin jobs with specific company ids
 |
 ├── country_indeed (str): 
-|    picks the country site on Indeed, Glassdoor & SEEK (default is usa; see below for the names)
+|    picks the country site on Indeed, Glassdoor, SEEK & Computrabajo (default is usa; see below for the names)
 |
 ├── enforce_annual_salary (bool): 
 |    converts wages to annual salary
@@ -235,6 +235,17 @@ Bayt searches worldwide, with most of its jobs in the Middle East & India. `loca
 ### BDJobs
 
 BDJobs searches Bangladesh. `location` takes a division or district, e.g. `"Dhaka"` or `"Chattogram Division"`.
+
+### Computrabajo
+
+Computrabajo searches one country across Latin America and Spain. `location` takes a city or region in that country, e.g. `"Bogota"` or `"Ciudad de Mexico"`.
+`country_indeed` picks the country; set it, as the default `usa` isn't one of them:
+
+|           |            |          |           |
+|-----------|------------|----------|-----------|
+| Argentina | Chile      | Colombia | Costa Rica|
+| Ecuador   | Mexico     | Panama   | Peru      |
+| Spain     | Uruguay    | Venezuela|           |
 
 
 ## Notes
