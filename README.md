@@ -280,8 +280,8 @@ This searches the description/title and must include software, summer, 2025, one
 **Q: Received a response code 429?**  
 **A:** The board blocked you for sending too many requests. All of the job board sites are aggressive with blocking. We recommend:
 
-- Wait some time between scrapes (site-dependent).
 - Try using the proxies param to change your IP address.
+- Wait some time between scrapes (site-dependent).
 
 ---
 

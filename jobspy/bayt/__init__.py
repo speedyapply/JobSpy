@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import random
 import re
 import time
 from itertools import takewhile
@@ -40,7 +39,6 @@ def slugify(text: str) -> str:
 
 class Bayt(Scraper):
     base_url = "https://www.bayt.com"
-    delay = (2, 5)
 
     def scrape(self, scraper_input: ScraperInput) -> list[JobPost]:
         self.scraper_input = scraper_input
@@ -58,8 +56,6 @@ class Bayt(Scraper):
         skip = scraper_input.offset % jobs_per_page
 
         while len(job_list) < scraper_input.results_wanted:
-            if page > first_page:
-                time.sleep(random.uniform(*self.delay))
             self.log.info(f"search page: {page}")
             cards = self._fetch_cards(page)
             if cards is None:
@@ -175,7 +171,6 @@ class Bayt(Scraper):
             if len(cards) < jobs_per_page or not new:
                 return ids
             page += 1
-            time.sleep(random.uniform(*self.delay))
 
     @staticmethod
     def _timestamp(job: Tag) -> int | None:

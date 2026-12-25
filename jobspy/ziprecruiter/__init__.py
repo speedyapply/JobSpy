@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import math
-import random
-import time
 
 from jobspy.model import (
     Compensation,
@@ -32,7 +30,6 @@ from jobspy.ziprecruiter.util import direct_url, page_values
 
 class ZipRecruiter(Scraper):
     base_url = "https://www.ziprecruiter.com"
-    delay = (3, 7)
 
     def scrape(self, scraper_input: ScraperInput) -> list[JobPost]:
         self.scraper_input = scraper_input
@@ -46,8 +43,6 @@ class ZipRecruiter(Scraper):
         skip = scraper_input.offset % jobs_per_page
 
         while len(job_list) < scraper_input.results_wanted:
-            if page > first_page:
-                time.sleep(random.uniform(*self.delay))
             self.log.info(f"search page: {page}")
             try:
                 # /jobs-search/1 redirects to /jobs-search
