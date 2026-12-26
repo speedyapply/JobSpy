@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import random
 import re
 import time
 from datetime import datetime, timezone
@@ -52,7 +51,6 @@ class JobPosting(BaseModel):
 class HelloWork(Scraper):
     base_url = "https://www.hellowork.com"
     search_url = f"{base_url}/fr-fr/emploi/recherche.html"
-    delay = (2, 5)
 
     def scrape(self, scraper_input: ScraperInput) -> list[JobPost]:
         self.scraper_input = scraper_input
@@ -64,8 +62,6 @@ class HelloWork(Scraper):
         skip = scraper_input.offset % jobs_per_page
 
         while len(job_list) < scraper_input.results_wanted:
-            if page > first_page:
-                time.sleep(random.uniform(*self.delay))
             self.log.info(f"search page: {page}")
             try:
                 response = self.session.get(
