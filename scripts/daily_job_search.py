@@ -583,6 +583,27 @@ def publish(candidates, profile, state_path, client):
     return created
 
 
+def best_records(items, profile):
+    """Prefer the latest record unless it loses a substantive description."""
+    minimum = profile["matching"]["minimum_description_characters"]
+    unique = {}
+    for item in items:
+        job = item["job"]
+        key = canonical_url(job.get("job_url"))
+        if not key:
+            continue
+        previous = unique.get(key)
+        if (
+            previous
+            and len(str(job.get("description") or "").strip()) < minimum
+            and len(str(previous["job"].get("description") or "").strip()) >= minimum
+        ):
+            continue
+        item["assessment"] = assess(job, profile)
+        unique[key] = item
+    return unique.values()
+
+
 def run(args):
     profile = json.loads(args.config.read_text())
     if not args.collect and not args.run and not args.input:
@@ -612,14 +633,8 @@ def run(args):
         queue_path = output / "pending-candidates.json"
         queue = json.loads(queue_path.read_text()) if queue_path.exists() else []
         scored = [{"job": job, "assessment": assess(job, profile)} for job in jobs]
-        unique = {}
-        for item in queue + scored:
-            job = item["job"]
-            key = canonical_url(job.get("job_url"))
-            if key:
-                item["assessment"] = assess(job, profile)
-                unique[key] = item
-        candidates = [i for i in unique.values() if i["assessment"]["eligible"]]
+        records = best_records(queue + scored, profile)
+        candidates = [i for i in records if i["assessment"]["eligible"]]
         candidates.sort(key=candidate_rank, reverse=True)
         save_json(directory / "scored-results.json", scored)
         save_json(directory / "matches.json", candidates)

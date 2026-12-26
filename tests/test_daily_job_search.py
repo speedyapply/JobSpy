@@ -39,6 +39,18 @@ class DailySearchTests(unittest.TestCase):
     def assess(self, **updates):
         return daily.assess(self.job | updates, self.profile, date(2026, 12, 24))
 
+    def test_keep_complete_duplicate_and_accept_substantive_updates(self):
+        for description in (None, "short", self.job["description"] + " Updated"):
+            later = dict(self.job, description=description)
+            records = list(
+                daily.best_records([{"job": self.job}, {"job": later}], self.profile)
+            )
+            self.assertEqual(len(records), 1)
+            self.assertEqual(
+                records[0]["job"],
+                later if description and "Updated" in description else self.job,
+            )
+
     def test_strong_post_training_match_and_europe_priority(self):
         result = self.assess()
         self.assertTrue(result["eligible"])

@@ -39,6 +39,10 @@ it a suitable location for personal configurations and results.
 | `credentials_file` | Optional private key file; `LINEAR_API_KEY` overrides it |
 | `seed_issue_index` | Optional Markdown index with `[Posting](URL)` links for previously tracked vacancies |
 
+When multiple records share a canonical URL, the latest record wins unless its
+description falls below `matching.minimum_description_characters` and the earlier
+one meets that threshold. This also protects complete records in the pending queue.
+
 Profiles control all interests and regional decisions. `matching.relevance_pattern`
 selects the domain; `role_pattern` selects titles; exclusions and unsupported
 requirements are regular expressions. The older `language_model_pattern` key is
