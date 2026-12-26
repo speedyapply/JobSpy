@@ -2,8 +2,8 @@
 
 `scripts/daily_job_search.py` adds an optional, profile-driven workflow around the
 normal `scrape_jobs()` API: collect listings, score configured interests, retain
-matches and create deduplicated Linear issues. No library defaults or adapters are
-changed, and no new runtime dependency is required. The runner and shell wrapper
+matches and create deduplicated Linear issues. Library defaults stay the same.
+No new runtime dependency is required. The runner and shell wrapper
 target Linux/WSL and other environments with `fcntl` and GNU `timeout`.
 
 ## Configure a search
@@ -68,6 +68,44 @@ missing descriptions, old postings and excluded roles remain available for manua
 review rather than being described as suitable. Full-time metadata does not prove
 an open-ended permanent contract. Verify requirements, work authorization, start
 dates and whether the vacancy is still open before applying.
+
+## Optional LinkedIn request controls
+
+Add this top-level field to a profile to pace LinkedIn-only searches
+(`"site_name": "linkedin"` or `"site_name": ["linkedin"]`). Keep other boards in
+separate searches so a cooldown can skip LinkedIn independently. Mixed searches
+and direct library calls retain their existing request behavior.
+
+```json
+{
+  "linkedin_rate_control": {
+    "minimum_request_interval_seconds": 5,
+    "description_cache_hours": 24,
+    "fallback_cooldown_seconds": 300,
+    "consecutive_429_limit": 3,
+    "search_timeout_seconds": 75
+  }
+}
+```
+
+All values are positive integers. Only the timeout override is optional. Allow time
+for pacing when choosing worker and wrapper deadlines. Ten uncached details after
+one search request add up to 50 seconds of pacing at the example interval.
+
+On HTTP 429 the worker stops making LinkedIn requests without retrying. It can
+still use cached details for remaining cards. The cooldown lasts for the longer
+of the configured fallback and the server's `Retry-After` delay. Searches reached
+during cooldown are skipped and reported as source errors. They aren't replayed.
+Consecutive throttled searches trigger suspension for the rest of the run. A
+completed search without a source error or 429 resets the streak.
+
+Workers share `linkedin.sqlite3` under the profile output directory and rely on the
+runner's exclusive lock. This file stores pacing and cooldown state and successful
+details keyed by job ID, description format and country setting. Treat it as local
+job data. Expired entries are removed on the next controlled search. Inspect
+`linkedin_control` in the source reports for request counts, cache hits, skipped
+details and the pause reason. The initial failed request is reported separately
+in the source errors or warnings.
 
 ## Connect Linear
 

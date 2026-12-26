@@ -231,11 +231,36 @@ def candidate_rank(item):
     )
 
 
+def linkedin_policy(profile):
+    policy = profile.get("linkedin_rate_control")
+    if policy is None:
+        return None
+    required = {
+        "minimum_request_interval_seconds",
+        "description_cache_hours",
+        "fallback_cooldown_seconds",
+        "consecutive_429_limit",
+    }
+    if not isinstance(policy, dict) or not required.issubset(policy):
+        raise ValueError(f"linkedin_rate_control requires {sorted(required)}")
+    for name, value in policy.items():
+        if name not in required and name != "search_timeout_seconds":
+            raise ValueError(f"Unknown linkedin_rate_control field: {name}")
+        if type(value) is not int or value <= 0:
+            raise ValueError(f"linkedin_rate_control.{name} must be a positive integer")
+    return policy
+
+
 def collect(profile, directory):
     jobs, reports = [], []
     searches = configured_searches(profile)
+    policy = linkedin_policy(profile)
     for spec in searches:
         target = directory / (spec["id"] + ".json")
+        timeout = profile["search_timeout_seconds"]
+        if policy and spec["settings"].get("site_name") in ("linkedin", ["linkedin"]):
+            spec = dict(spec, linkedin_rate_control=policy)
+            timeout = policy.get("search_timeout_seconds", timeout)
         try:
             process = subprocess.run(
                 [
@@ -248,7 +273,7 @@ def collect(profile, directory):
                 cwd=ROOT,
                 capture_output=True,
                 text=True,
-                timeout=profile["search_timeout_seconds"],
+                timeout=timeout,
             )
             if process.returncode:
                 report = {
@@ -273,12 +298,21 @@ def worker(spec, target):
     sys.path.insert(0, str(ROOT))
     from jobspy import scrape_jobs
 
-    frame = scrape_jobs(**spec["settings"])
+    diagnostics = {}
+    if policy := spec.get("linkedin_rate_control"):
+        from scripts.linkedin_control import controlled_search
+
+        frame, diagnostics["linkedin_control"] = controlled_search(
+            spec["settings"], policy, Path(target).parent
+        )
+    else:
+        frame = scrape_jobs(**spec["settings"])
     save_json(
         Path(target),
         {
             "jobs": json.loads(frame.to_json(orient="records", date_format="iso")),
             "report": {
+                **diagnostics,
                 "rows": len(frame),
                 "errors": frame.attrs.get("errors", {}),
                 "warnings": frame.attrs.get("warnings", {}),

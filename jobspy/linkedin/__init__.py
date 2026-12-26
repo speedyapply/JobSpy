@@ -44,11 +44,12 @@ from jobspy.util import (
 class LinkedIn(Scraper):
     base_url = "https://www.linkedin.com"
     delay = 2
+    session_type = RequestsRotating
 
     def scrape(self, scraper_input: ScraperInput) -> list[JobPost]:
         self.scraper_input = scraper_input
         self.session = create_session(
-            RequestsRotating(scraper_input.proxies, clear_cookies=True),
+            self.session_type(scraper_input.proxies, clear_cookies=True),
             scraper_input,
             headers,
         )
