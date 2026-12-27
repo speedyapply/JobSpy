@@ -82,6 +82,7 @@ def scrape_jobs(
     verbose: int | None = 1,
     user_agent: str | None = None,
     fetch_description: bool | None = False,
+    experience: int | None = None,
 ) -> pd.DataFrame:
     """
     Scrapes job data from job boards concurrently
@@ -116,6 +117,8 @@ def scrape_jobs(
 
     def scrape_site(site: Site) -> tuple[str, Scraper, list[JobPost]]:
         scraper = SCRAPER_MAPPING[site]()
+        if scraper_input.experience is not None and site != Site.NAUKRI:
+            scraper.warn("experience isn't supported, ignoring it")
         scraped_data = scraper.scrape(scraper_input)
         scraper.log.info("finished scraping")
         return site.value, scraper, scraped_data

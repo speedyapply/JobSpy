@@ -138,6 +138,10 @@ Optional
 |    filters jobs by the number of hours since the job was posted 
 |    (Glassdoor filters by whole days, so it rounds up to the next day.)
 │
+├── experience (int):
+|    filters for jobs that suit this many years of experience, e.g. 5 finds "3-8 Yrs"; 0 is for freshers
+|    (Naukri only. Other boards ignore it with a warning.)
+│
 ├── verbose (int) {0, 1, 2}: 
 |    Controls the verbosity of the runtime printouts 
 |    (0 prints only errors, 1 is errors+warnings, 2 is all logs. Default is 1.)

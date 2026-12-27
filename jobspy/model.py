@@ -263,6 +263,7 @@ class ScraperInput(BaseModel):
 
     results_wanted: int = Field(15, ge=1)
     hours_old: int | None = Field(None, ge=0)
+    experience: int | None = Field(None, ge=0)
     enforce_annual_salary: bool = False
     proxies: list[str] = []
     ca_cert: FilePath | None = None

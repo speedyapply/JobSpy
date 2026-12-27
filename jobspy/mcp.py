@@ -101,6 +101,9 @@ def search_jobs(
     hours_old: Annotated[
         int | None, Field(ge=0, description="Posted in the last N hours.")
     ] = None,
+    experience: Annotated[
+        int | None, Field(ge=0, description="Years of experience. Naukri only.")
+    ] = None,
     is_remote: Annotated[bool, Field(description="Remote jobs only.")] = False,
     job_type: Annotated[JobType | None, Field(description="Employment type.")] = None,
     easy_apply: Annotated[bool, Field(description=EASY_HELP)] = False,
@@ -151,6 +154,7 @@ def search_jobs(
             results_wanted=results_wanted,
             offset=offset,
             hours_old=hours_old,
+            experience=experience,
             is_remote=is_remote,
             job_type=job_type,
             easy_apply=easy_apply,

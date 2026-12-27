@@ -129,6 +129,8 @@ class Naukri(Scraper):
             params |= {"jobAge": math.ceil(hours_old / 24), "sort": "f"}
         if self.scraper_input.is_remote:
             params["wfhType"] = 2
+        if self.scraper_input.experience is not None:
+            params["experience"] = self.scraper_input.experience
         return params
 
     def _location(self) -> str | None:
