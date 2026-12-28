@@ -30,18 +30,6 @@ job_search_query = """
                         city
                     }}
                     compensation {{
-                        estimated {{
-                            currencyCode
-                            baseSalary {{
-                                unitOfWork
-                                range {{
-                                    ... on Range {{ min max }}
-                                    ... on AtLeast {{ min }}
-                                    ... on AtMost {{ max }}
-                                    ... on Exactly {{ value }}
-                                }}
-                            }}
-                        }}
                         baseSalary {{
                             unitOfWork
                             range {{
@@ -93,9 +81,7 @@ job_search_query = """
 """
 
 headers = {
-    "content-type": "application/json",
     "indeed-api-key": "161092c2017b5bbab13edb12461a62d5a833871e7cad6d9d475304573de67ac8",
-    "accept": "application/json",
     "accept-language": "en-US,en;q=0.9",
     "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Indeed App 193.1",
     "indeed-app-info": "appv=193.1; appid=com.indeed.jobsearch; osv=16.6.1; os=ios; dtype=phone",
@@ -194,18 +180,7 @@ country_codes = {
     Country.VIETNAM: "VN",
 }
 subdomains = {Country.MALAYSIA: "malaysia", Country.UK: "uk", Country.USA: "www"}
-countries = {code: country for country, code in country_codes.items()} | {
-    "BD": "Bangladesh",
-    "BG": "Bulgaria",
-    "CY": "Cyprus",
-    "EE": "Estonia",
-    "HR": "Croatia",
-    "LT": "Lithuania",
-    "LV": "Latvia",
-    "MT": "Malta",
-    "SK": "Slovakia",
-    "SL": "Slovenia",
-}
+countries = {code: country for country, code in country_codes.items()}
 
 languages = {
     "AR": "es",

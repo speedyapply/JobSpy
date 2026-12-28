@@ -27,14 +27,7 @@ def get_job_type(attributes: list[Attribute], country: Country) -> list[JobType]
 
 
 def get_compensation(compensation: IndeedCompensation) -> Compensation:
-    """
-    The employer's pay, else Indeed's own estimate
-    """
     pay = compensation.baseSalary
-    currency = compensation.currencyCode
-    if not pay and compensation.estimated:
-        pay = compensation.estimated.baseSalary
-        currency = compensation.estimated.currencyCode
     interval = pay_intervals.get(pay.unitOfWork) if pay and pay.unitOfWork else None
     if not pay or not interval:
         return Compensation()
@@ -45,7 +38,7 @@ def get_compensation(compensation: IndeedCompensation) -> Compensation:
         interval=interval,
         min_amount=round(min_amount, 2) if min_amount is not None else None,
         max_amount=round(max_amount, 2) if max_amount is not None else None,
-        currency=currency,
+        currency=compensation.currencyCode,
     )
 
 

@@ -12,13 +12,9 @@ class Salary(BaseModel):
     range: Range
 
 
-class Estimate(BaseModel):
+class IndeedCompensation(BaseModel):
     baseSalary: Salary | None
     currencyCode: str | None
-
-
-class IndeedCompensation(Estimate):
-    estimated: Estimate | None
 
 
 class Attribute(BaseModel):
