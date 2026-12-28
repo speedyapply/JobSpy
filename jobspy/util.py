@@ -5,12 +5,13 @@ import re
 import time
 from datetime import date, datetime, timezone
 from itertools import cycle
-from typing import Any, TypeVar
+from typing import Generic, TypeVar
 
 import requests
 from bs4 import BeautifulSoup
 from curl_cffi import CurlOpt
 from curl_cffi import requests as curl_requests
+from curl_cffi.requests import exceptions as curl_exceptions
 from markdownify import markdownify as md
 
 from jobspy.model import (
@@ -34,7 +35,10 @@ def configure_logging(verbose: int | None) -> None:
         logger.setLevel([logging.ERROR, logging.WARNING, logging.INFO][verbose])
 
 
-class RotatingProxySession:
+R = TypeVar("R", requests.Response, curl_requests.Response)
+
+
+class RotatingProxySession(Generic[R]):
     request_timeout = 15
     verify: bool | str
 
@@ -52,15 +56,36 @@ class RotatingProxySession:
             proxy = f"http://{proxy}"
         return {"http": proxy, "https": proxy}
 
-    def request(self, *args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
+    def request(self, *args: object, **kwargs: object) -> R:
+        """Retries a 429 and, with proxies, a 403 or a failed connection."""
+        for _ in range(3):
+            try:
+                response = self._send(*args, **kwargs)
+            except (
+                requests.exceptions.ProxyError,
+                curl_exceptions.ProxyError,
+                curl_exceptions.ConnectionError,
+            ):
+                if not self.proxy_cycle:
+                    raise
+            else:
+                status = response.status_code
+                if status != 429 and not (status == 403 and self.proxy_cycle):
+                    return response
+            if not self.proxy_cycle:
+                time.sleep(1)
+        return self._send(*args, **kwargs)
+
+    def _send(self, *args: object, **kwargs: object) -> R:
         if self.proxy_cycle:
             kwargs["proxies"] = next(self.proxy_cycle)
         kwargs.setdefault("verify", self.verify)
         kwargs.setdefault("timeout", self.request_timeout)
-        return super().request(*args, **kwargs)  # type: ignore[misc]
+        response: R = super().request(*args, **kwargs)  # type: ignore[misc]
+        return response
 
 
-class RequestsRotating(RotatingProxySession, requests.Session):
+class RequestsRotating(RotatingProxySession[requests.Response], requests.Session):
     def __init__(
         self, proxies: list[str] | None = None, clear_cookies: bool = False
     ) -> None:
@@ -68,14 +93,15 @@ class RequestsRotating(RotatingProxySession, requests.Session):
         requests.Session.__init__(self)
         self.clear_cookies = clear_cookies
 
-    def request(self, *args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
+    def _send(self, *args: object, **kwargs: object) -> requests.Response:
         if self.clear_cookies:
             self.cookies.clear()
-        return super().request(*args, **kwargs)
+        return super()._send(*args, **kwargs)
 
 
 class TLSRotating(  # type: ignore[misc]
-    RotatingProxySession, curl_requests.Session[curl_requests.Response]
+    RotatingProxySession[curl_requests.Response],
+    curl_requests.Session[curl_requests.Response],
 ):
     def __init__(self, proxies: list[str] | None = None) -> None:
         RotatingProxySession.__init__(self, proxies=proxies)
@@ -83,8 +109,17 @@ class TLSRotating(  # type: ignore[misc]
             self,
             impersonate="chrome",
             allow_redirects=False,
-            curl_options={CurlOpt.SSL_SESSIONID_CACHE: 0} if self.rotates else None,
+            curl_options={CurlOpt.SSL_SESSIONID_CACHE: 0}
+            if self.rotates
+            else {CurlOpt.MAXCONNECTS: 1},
         )
+
+    def _send(self, *args: object, **kwargs: object) -> curl_requests.Response:
+        """After a 403 the next request opens a new connection, which gives a
+        rotating proxy a new address."""
+        response = super()._send(*args, **kwargs)
+        self.curl_options[CurlOpt.FRESH_CONNECT] = int(response.status_code == 403)
+        return response
 
 
 S = TypeVar("S", RequestsRotating, TLSRotating)

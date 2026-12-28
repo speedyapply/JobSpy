@@ -24,4 +24,10 @@ job_type_labels = {
 
 # the country slug is the hyphenated name; Bayt redirects other names it knows
 # (united-arab-emirates -> uae, turkey -> turkiye) but not these
-country_aliases = {"us": "usa", "ksa": "saudi-arabia"}
+country_aliases = {
+    "us": "usa",
+    "ksa": "saudi-arabia",
+    "sultanate of oman": "oman",
+    "سلطنة عمان": "oman",
+    "türkiye": "turkiye",
+}

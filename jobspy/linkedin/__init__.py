@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import random
 import re
 import time
 from datetime import date
@@ -44,7 +43,7 @@ from jobspy.util import (
 
 class LinkedIn(Scraper):
     base_url = "https://www.linkedin.com"
-    delay = (3, 7)
+    delay = 2
 
     def scrape(self, scraper_input: ScraperInput) -> list[JobPost]:
         self.scraper_input = scraper_input
@@ -63,8 +62,8 @@ class LinkedIn(Scraper):
         page = 1
 
         while len(job_list) < scraper_input.results_wanted and start < max_results:
-            if start > first_start:
-                time.sleep(random.uniform(*self.delay))
+            if start > first_start and not self.session.rotates:
+                time.sleep(self.delay)
             self.log.info(f"search page: {page}")
             try:
                 response = self.session.get(
@@ -215,11 +214,11 @@ class LinkedIn(Scraper):
             response = self.session.get(f"{self.base_url}/jobs/view/{job_id}")
             check_status(response)
         except Exception as e:
-            self.log.warning(f"job {job_id}: {e}")
+            self.warn(f"job {job_id}: {e}")
             return {}
         path = urlparse(response.url).path
         if not path.startswith("/jobs/view/"):
-            self.log.warning(f"job {job_id}: redirected to {path}")
+            self.warn(f"job {job_id}: redirected to {path}")
             return {}
 
         soup = BeautifulSoup(response.text, "html.parser")
