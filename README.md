@@ -13,7 +13,7 @@
 
 **JobSpy** is a job scraping library that aggregates jobs from popular job boards with one tool:
 
-- Scrapes job postings from **LinkedIn**, **Indeed**, **ZipRecruiter**, **Glassdoor**, **SEEK** (with **JobStreet** & **Jobsdb**), **Naukri**, **HelloWork**, **Bayt** & **BDJobs** concurrently
+- Scrapes job postings from **LinkedIn**, **Indeed**, **ZipRecruiter**, **Glassdoor**, **SEEK** (with **JobStreet** & **Jobsdb**), **Naukri**, **NaukriGulf**, **HelloWork**, **Bayt** & **BDJobs** concurrently
 - Aggregates the job postings in a dataframe
 - Proxy support to bypass blocking
 
@@ -35,7 +35,7 @@ _Python version >= [3.10](https://www.python.org/downloads/release/python-3100/)
 from jobspy import scrape_jobs
 
 jobs = scrape_jobs(
-    site_name=["linkedin", "indeed", "zip_recruiter", "glassdoor"],  # also "seek", "naukri", "hellowork", "bayt", "bdjobs"
+    site_name=["linkedin", "indeed", "zip_recruiter", "glassdoor"],  # also "seek", "naukri", "naukrigulf", "hellowork", "bayt", "bdjobs"
     search_term="software engineer",
     location="San Francisco, CA",
     results_wanted=20,
@@ -96,7 +96,7 @@ jobspy "data analyst" --remote --fields title,company,job_url
 ```plaintext
 Optional
 ├── site_name (list|str): 
-|    linkedin, indeed, zip_recruiter, glassdoor, seek, naukri, hellowork, bayt, bdjobs, google
+|    linkedin, indeed, zip_recruiter, glassdoor, seek, naukri, naukrigulf, hellowork, bayt, bdjobs, google
 |    (default is all)
 │
 ├── search_term (str)
@@ -223,6 +223,10 @@ SEEK searches one country. `location` takes a suburb, city or region in that cou
 ### Naukri
 
 Naukri searches India. `location` takes a city, e.g. `"Pune"`.
+
+### NaukriGulf
+
+NaukriGulf searches the Middle East (GCC and neighboring countries). `location` takes a city, country, or `"City, Country"`, e.g. `"Dubai"`, `"Saudi Arabia"`, or `"Dubai, UAE"`.
 
 ### HelloWork
 

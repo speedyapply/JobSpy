@@ -27,6 +27,7 @@ from jobspy.model import (
     Site,
 )
 from jobspy.naukri import Naukri
+from jobspy.naukrigulf import NaukriGulf
 from jobspy.seek import Seek
 from jobspy.util import (
     configure_logging,
@@ -43,6 +44,7 @@ SCRAPER_MAPPING: dict[Site, type[Scraper]] = {
     Site.GOOGLE: Google,
     Site.BAYT: Bayt,
     Site.NAUKRI: Naukri,
+    Site.NAUKRIGULF: NaukriGulf,
     Site.BDJOBS: BDJobs,
     Site.HELLOWORK: HelloWork,
     Site.SEEK: Seek,
