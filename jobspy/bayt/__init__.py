@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import json
-import random
 import re
 import time
 from itertools import takewhile
+from unicodedata import normalize
 from urllib.parse import quote, urlencode, urljoin
 
 from bs4 import BeautifulSoup, Tag
@@ -35,12 +35,16 @@ from jobspy.util import (
 
 
 def slugify(text: str) -> str:
-    return quote("-".join(text.lower().split()), safe="")
+    return quote("-".join(text.lower().replace("/", " ").split()), safe="")
+
+
+def spelling(name: str) -> str:
+    letters = filter(str.isalnum, normalize("NFKD", name))
+    return "".join(letters).translate(str.maketrans("ةى", "هي"))
 
 
 class Bayt(Scraper):
     base_url = "https://www.bayt.com"
-    delay = (2, 5)
 
     def scrape(self, scraper_input: ScraperInput) -> list[JobPost]:
         self.scraper_input = scraper_input
@@ -58,8 +62,6 @@ class Bayt(Scraper):
         skip = scraper_input.offset % jobs_per_page
 
         while len(job_list) < scraper_input.results_wanted:
-            if page > first_page:
-                time.sleep(random.uniform(*self.delay))
             self.log.info(f"search page: {page}")
             cards = self._fetch_cards(page)
             if cards is None:
@@ -95,15 +97,38 @@ class Bayt(Scraper):
 
         return job_list
 
-    @staticmethod
-    def _location(location: str | None) -> tuple[str, str | None]:
+    def _location(self, location: str | None) -> tuple[str, str | None]:
         """ "Dubai, UAE" -> ("uae", "dubai"); a country alone -> (country, None)"""
-        parts = [part.strip() for part in (location or "").split(",") if part.strip()]
+        location = (location or "").replace("،", ",")
+        parts = [part.strip() for part in location.split(",") if part.strip()]
         if not parts:
             return all_countries, None
-        country = country_aliases.get(parts[-1].lower(), slugify(parts[-1]))
-        city = slugify(parts[0]) if len(parts) > 1 else None
+        country = country_aliases.get(parts[-1].lower()) or self._slug(parts[-1])
+        city = self._slug(parts[0], country) if len(parts) > 1 else None
         return country, city
+
+    def _slug(self, place: str, country: str = all_countries) -> str:
+        slug = slugify(place)
+        if not re.search("[\u0600-\u06ff]", place):
+            return slug
+        try:
+            url = f"{self.base_url}/ar/{country}/jobs/"
+            response = self.session.get(url, allow_redirects=True)
+            check_status(response)
+        except Exception as e:
+            self.warn(f"location '{place}' not looked up: {e}")
+            return slug
+        page = BeautifulSoup(response.text, "html.parser")
+        link = "/jobs-in-([^/]+)/$"
+        if country == all_countries:
+            link = r"(?:/ar/|^)([\w-]+)(?:/jobs/)?$"
+        slugs = [
+            match[1]
+            for tag in page.select("a[href], #search_country option")
+            if spelling(tag.get_text()) == spelling(place)
+            and (match := re.search(link, str(tag.get("href") or tag.get("value"))))
+        ]
+        return min(slugs, key=len, default=slug)
 
     def _search_url(self, page: int, hybrid: bool) -> str:
         slug = slugify(self.scraper_input.search_term or "")
@@ -175,7 +200,6 @@ class Bayt(Scraper):
             if len(cards) < jobs_per_page or not new:
                 return ids
             page += 1
-            time.sleep(random.uniform(*self.delay))
 
     @staticmethod
     def _timestamp(job: Tag) -> int | None:
@@ -298,7 +322,7 @@ class Bayt(Scraper):
             else:
                 raise ValueError("no JobPosting")
         except Exception as e:
-            self.log.warning(f"job {job_id}: {e}")
+            self.warn(f"job {job_id}: {e}")
             return {}
 
         def row(name: str) -> list[str]:
