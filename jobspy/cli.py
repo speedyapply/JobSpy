@@ -85,6 +85,8 @@ def output_path(text: str) -> str:
 
 def fields(text: str) -> list[str]:
     names = FIELDS if text == "all" else commas(text)
+    if not names:
+        raise argparse.ArgumentTypeError("specify at least one field or all")
     if unknown := [name for name in names if name not in FIELDS]:
         raise argparse.ArgumentTypeError(
             f"unknown {', '.join(unknown)}; use all or any of {', '.join(FIELDS)}"
