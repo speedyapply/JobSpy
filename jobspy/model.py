@@ -205,7 +205,7 @@ class JobPost(BaseModel):
             return value
 
         row = {name: text(getattr(self, name)) for name in type(self).model_fields}
-        has_pay = self.min_amount or self.max_amount
+        has_pay = self.min_amount is not None or self.max_amount is not None
         row["salary_source"] = (
             (self.salary_source or "direct_data") if has_pay else None
         )
