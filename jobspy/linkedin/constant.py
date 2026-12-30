@@ -25,7 +25,8 @@ remote_keywords = ["remote", "work from home", "wfh"]
 lower_limit, upper_limit = 1000, 700000
 hourly_threshold, monthly_threshold = 350, 30000
 salary_range = re.compile(
-    r"\$(?<!CAD \$)(?!(?:\d(?:\.\d+)?|[\d,.]+[kK])\s*to\b)"
+    r"\$(?<!CAD \$)(?<!CAD\$)(?<!CA\$)(?<!AUD \$)(?<!AU\$)"
+    r"(?!(?:\d(?:\.\d+)?|[\d,.]+[kK])\s*to\b)"
     r"(\d+(?:,\d+)?(?:\.\d+)?)([kK]?)\s*(?:[-—–]|to)\s*\$?(\d+(?:,\d+)?(?:\.\d+)?)([kK]?)"
     r"(?![.,]?\d|(?i:[mb]|\s*(?:mm|[mb]illion))\b)"
 )
