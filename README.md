@@ -322,7 +322,15 @@ JobPost
 ├── company_rating
 ├── company_reviews_count
 ├── vacancy_count
-└── work_from_home_type
+├── work_from_home_type
+├── availability_status
+└── availability_reason
 ```
 
 A column is empty when the job board doesn't provide it.
+
+With `fetch_description=True`, LinkedIn reuses the job page to report
+`active` for an Apply control or `expired` for an explicit closure notice.
+Missing or conflicting evidence, redirects to another job and failed requests
+leave the job in the results with `unknown`. Check `availability_reason` for
+details. Search-only results and other boards return `unknown` / `not_checked`.
