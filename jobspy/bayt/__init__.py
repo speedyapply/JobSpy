@@ -327,7 +327,7 @@ class Bayt(Scraper):
 
         def row(name: str) -> list[str]:
             tag = soup.select_one(f'[data-automation-id="id_{name}"]')
-            return [part.strip() for part in tag.get_text().split("·")] if tag else []
+            return [part.strip() for part in tag.get_text().split("·") if part.strip()] if tag else []
 
         fields = description_fields(
             posting.get("description"), self.scraper_input.description_format
