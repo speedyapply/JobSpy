@@ -233,6 +233,7 @@ class Site(Enum):
     INDEED = "indeed"
     ZIP_RECRUITER = "zip_recruiter"
     GLASSDOOR = "glassdoor"
+    FRESHREMOTEROLES = "freshremoteroles"
     GOOGLE = "google"
     BAYT = "bayt"
     NAUKRI = "naukri"
@@ -243,7 +244,8 @@ class Site(Enum):
 
 class ScraperInput(BaseModel):
     site_name: list[Site] = Field(
-        [site for site in Site if site != Site.GOOGLE], min_length=1
+        [site for site in Site if site not in (Site.GOOGLE, Site.FRESHREMOTEROLES)],
+        min_length=1,
     )
     search_term: str | None = None
     google_search_term: str | None = None

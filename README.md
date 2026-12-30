@@ -96,8 +96,8 @@ jobspy "data analyst" --remote --fields title,company,job_url
 ```plaintext
 Optional
 ├── site_name (list|str): 
-|    linkedin, indeed, zip_recruiter, glassdoor, seek, naukri, hellowork, bayt, bdjobs, google
-|    (default is all)
+|    linkedin, indeed, zip_recruiter, glassdoor, seek, naukri, hellowork, bayt, bdjobs, google, freshremoteroles
+|    (default excludes google and freshremoteroles)
 │
 ├── search_term (str)
 |
@@ -223,6 +223,12 @@ SEEK searches one country. `location` takes a suburb, city or region in that cou
 ### Naukri
 
 Naukri searches India. `location` takes a city, e.g. `"Pune"`.
+
+### FreshRemoteRoles
+
+Use `scrape_jobs(site_name="freshremoteroles", search_term="python", location="DE", results_wanted=5)` to search [FreshRemoteRoles](https://freshremoteroles.com/developers/api). This board is opt-in. A two-letter country code includes worldwide jobs. Other locations match the displayed location text.
+
+All search words must appear across the title, company or technologies. Matching happens before offset and result count. Narrow searches may take several minutes at the API limit of 30 requests per minute. Dates refer to publication on the board. The listing link and metadata come from the job cards, without fetching individual descriptions.
 
 ### HelloWork
 

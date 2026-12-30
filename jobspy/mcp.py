@@ -55,6 +55,7 @@ Board = Literal[
     "linkedin",
     "indeed",
     "zip_recruiter",
+    "freshremoteroles",
     "glassdoor",
     "bayt",
     "naukri",
