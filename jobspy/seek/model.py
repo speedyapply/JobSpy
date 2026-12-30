@@ -18,7 +18,7 @@ class Job(BaseModel):
     title: str
     companyName: str | None = None
     advertiser: str | None = Field(
-        validation_alias=AliasPath("advertiser", "description")
+        default=None, validation_alias=AliasPath("advertiser", "description")
     )
     listingDate: AwareDatetime = Field(
         validation_alias=AliasPath("listingDate", "dateTimeUtc")
@@ -26,7 +26,7 @@ class Job(BaseModel):
     location: str | None = Field(
         default=None, validation_alias=AliasPath("locations", 0, "label")
     )
-    salaryLabel: str | None
+    salaryLabel: str | None = None
     currencyLabel: str | None = None
     workTypes: list[str]
     arrangements: list[Arrangement] = Field(
