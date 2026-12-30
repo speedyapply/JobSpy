@@ -11,12 +11,12 @@ def find_job_info(jobs_data: list[Any] | dict[str, Any]) -> list[Any] | None:
                 return value
             else:
                 result = find_job_info(value)
-                if result:
+                if result is not None:
                     return result
     elif isinstance(jobs_data, list):
         for item in jobs_data:
             result = find_job_info(item)
-            if result:
+            if result is not None:
                 return result
     return None
 
