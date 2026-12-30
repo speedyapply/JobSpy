@@ -49,8 +49,12 @@ class JobDetails(Shared):
     description: str | None
     industry: str | None
     functionalArea: str | None
-    details: str | None = Field(validation_alias=AliasPath("companyDetail", "details"))
-    address: str | None = Field(validation_alias=AliasPath("companyDetail", "address"))
+    details: str | None = Field(
+        default=None, validation_alias=AliasPath("companyDetail", "details")
+    )
+    address: str | None = Field(
+        default=None, validation_alias=AliasPath("companyDetail", "address")
+    )
 
 
 class JobSearch(BaseModel):
