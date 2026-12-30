@@ -21,7 +21,7 @@ from jobspy.linkedin.constant import (
     salary_range,
     upper_limit,
 )
-from jobspy.linkedin.util import criteria, is_job_remote, parse_location
+from jobspy.linkedin.util import availability, criteria, is_job_remote, parse_location
 from jobspy.model import (
     Compensation,
     CompensationInterval,
@@ -208,20 +208,27 @@ class LinkedIn(Scraper):
 
     def _fetch_details(self, job_id: str) -> dict[str, object]:
         """
-        The job page's description, pay, logo and criteria; empty when the page can't be read
+        Read availability alongside the job details, keeping the search result on failure.
         """
         try:
             response = self.session.get(f"{self.base_url}/jobs/view/{job_id}")
             check_status(response)
         except Exception as e:
             self.warn(f"job {job_id}: {e}")
-            return {}
-        path = urlparse(response.url).path
-        if not path.startswith("/jobs/view/"):
-            self.warn(f"job {job_id}: redirected to {path}")
-            return {}
+            return {"availability_reason": "detail_error"}
+        target = urlparse(response.url)
+        host = target.hostname or ""
+        match = re.fullmatch(r"/jobs/view/(?:[^/]+-)?([0-9]+)/?", target.path)
+        if (
+            not (host == "linkedin.com" or host.endswith(".linkedin.com"))
+            or not match
+            or match[1] != job_id
+        ):
+            self.warn(f"job {job_id}: redirected to {target.path}")
+            return {"availability_reason": "redirected"}
 
         soup = BeautifulSoup(response.text, "html.parser")
+        status, reason = availability(soup)
         div_content = soup.find("div", class_="show-more-less-html__markup")
         if div_content:
             div_content.attrs.clear()
@@ -242,6 +249,8 @@ class LinkedIn(Scraper):
             pay, source = self._guess_salary(plain_converter(html)), "description"
         return {
             **fields,
+            "availability_status": status,
+            "availability_reason": reason,
             **pay.model_dump(),
             "salary_source": source,
             "job_type": [job_type] if job_type else None,

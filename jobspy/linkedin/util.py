@@ -49,3 +49,26 @@ def parse_location(text: str) -> Location:
         return Location(country=text)
     except ValueError:
         return Location(city=text)
+
+
+def availability(soup: BeautifulSoup) -> tuple[str, str]:
+    """Only the posting header can speak for this job, never related cards."""
+    if soup.select_one("form.login__form, form[action*='/checkpoint/'], #captcha"):
+        return "unknown", "access_required"
+    header = soup.select_one(".top-card-layout, .topcard")
+    if header is None:
+        return "unknown", "no_signal"
+    closed = "no longer accepting applications" in " ".join(
+        header.get_text(" ", strip=True).lower().split()
+    )
+    apply = header.select_one(
+        "button.apply-button:not([disabled], [aria-disabled=true], [hidden]), "
+        "a.apply-button[href]:not([aria-disabled=true], [hidden])"
+    )
+    if closed and apply:
+        return "unknown", "conflicting_signals"
+    if closed:
+        return "expired", "explicit_closure_notice"
+    if apply:
+        return "active", "apply_control"
+    return "unknown", "no_signal"
