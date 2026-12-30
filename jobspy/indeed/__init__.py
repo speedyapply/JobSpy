@@ -75,9 +75,9 @@ class Indeed(Scraper):
                     raise ValueError(f"API error: {data.get('errors')}")
                 job_search = JobSearch.model_validate(search)
                 jobs = {
-                    result.job["key"]: result.job
+                    key: result.job
                     for result in job_search.results
-                    if result.job
+                    if result.job and (key := result.job.get("key"))
                 }
                 new_jobs = [job for key, job in jobs.items() if key not in seen]
                 seen.update(jobs)
