@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from jobspy.bayt import Bayt
 from jobspy.bdjobs import BDJobs
+from jobspy.freshremoteroles import FreshRemoteRoles
 from jobspy.glassdoor import Glassdoor
 from jobspy.google import Google
 from jobspy.hellowork import HelloWork
@@ -40,6 +41,7 @@ SCRAPER_MAPPING: dict[Site, type[Scraper]] = {
     Site.INDEED: Indeed,
     Site.ZIP_RECRUITER: ZipRecruiter,
     Site.GLASSDOOR: Glassdoor,
+    Site.FRESHREMOTEROLES: FreshRemoteRoles,
     Site.GOOGLE: Google,
     Site.BAYT: Bayt,
     Site.NAUKRI: Naukri,
