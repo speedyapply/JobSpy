@@ -75,10 +75,14 @@ class Job(BaseModel):
     title: str
     sourceEmployerName: str | None
     dateOnIndeed: int
-    html: str | None = Field(validation_alias=AliasPath("description", "html"))
+    html: str | None = Field(
+        default=None, validation_alias=AliasPath("description", "html")
+    )
     employer: Employer | None
     location: IndeedLocation
-    viewJobUrl: str | None = Field(validation_alias=AliasPath("recruit", "viewJobUrl"))
+    viewJobUrl: str | None = Field(
+        default=None, validation_alias=AliasPath("recruit", "viewJobUrl")
+    )
     attributes: list[Attribute]
     compensation: IndeedCompensation
 
@@ -88,5 +92,7 @@ class Result(BaseModel):
 
 
 class JobSearch(BaseModel):
-    nextCursor: str | None = Field(validation_alias=AliasPath("pageInfo", "nextCursor"))
+    nextCursor: str | None = Field(
+        default=None, validation_alias=AliasPath("pageInfo", "nextCursor")
+    )
     results: list[Result]
