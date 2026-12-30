@@ -20,9 +20,15 @@ REGIONAL = (
 FORMATS = (".csv", ".json", ".jsonl")
 
 
+def _present(value: object) -> bool:
+    if isinstance(value, (list, tuple, set)):
+        return bool(value)
+    return bool(pd.notna(value))
+
+
 def records(jobs: pd.DataFrame, names: list[str]) -> list[dict[str, object]]:
     return [
-        {name: rec[name] for name in names if not pd.isna(rec[name])}
+        {name: rec[name] for name in names if _present(rec[name])}
         for rec in jobs[names].to_dict("records")
     ]
 
