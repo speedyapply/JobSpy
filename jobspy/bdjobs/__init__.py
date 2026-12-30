@@ -142,7 +142,7 @@ class BDJobs(Scraper):
 
     @staticmethod
     def _parse_job_type(text: str) -> list[JobType] | None:
-        labels = text.split(",")
+        labels = [label.strip() for label in text.split(",")]
         return [job_type_labels[t] for t in labels if t in job_type_labels] or None
 
     @staticmethod
