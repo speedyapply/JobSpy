@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from jobspy.bayt import Bayt
 from jobspy.bdjobs import BDJobs
+from jobspy.computrabajo import Computrabajo
 from jobspy.glassdoor import Glassdoor
 from jobspy.google import Google
 from jobspy.hellowork import HelloWork
@@ -46,6 +47,7 @@ SCRAPER_MAPPING: dict[Site, type[Scraper]] = {
     Site.BDJOBS: BDJobs,
     Site.HELLOWORK: HelloWork,
     Site.SEEK: Seek,
+    Site.COMPUTRABAJO: Computrabajo,
 }
 
 column_types = {

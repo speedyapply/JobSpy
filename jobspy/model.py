@@ -239,6 +239,7 @@ class Site(Enum):
     BDJOBS = "bdjobs"
     HELLOWORK = "hellowork"
     SEEK = "seek"
+    COMPUTRABAJO = "computrabajo"
 
 
 class ScraperInput(BaseModel):
