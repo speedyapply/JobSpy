@@ -71,8 +71,12 @@ class Seek(Scraper):
                 search = JobSearch.model_validate(result)
                 last_page = math.ceil(search.totalCount / jobs_per_page)
                 jobs = search.data
-                new_jobs = [job for job in jobs if job.get("id") not in seen]
-                seen.update(job.get("id") for job in jobs)
+                new_jobs = []
+                for job in jobs:
+                    job_id = job.get("id")
+                    if job_id not in seen:
+                        seen.add(job_id)
+                        new_jobs.append(job)
             except Exception as e:
                 self.fail(str(e))
                 break
