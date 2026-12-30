@@ -21,7 +21,7 @@ class Header(BaseModel):
     payPeriodAdjustedPay: AdjustedPay | None
     adOrderSponsorshipLevel: str
     ageInDays: int
-    id: int | None = Field(validation_alias=AliasPath("employer", "id"))
+    id: int | None = Field(default=None, validation_alias=AliasPath("employer", "id"))
     employerNameFromSearch: str | None
     jobTypeKeys: list[str] | None = None
     rating: float | None = None
