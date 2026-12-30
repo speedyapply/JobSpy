@@ -98,7 +98,9 @@ class ZipRecruiter(Scraper):
             params["refine_by_location_type"] = "only_remote"
         if self.scraper_input.easy_apply:
             params["refine_by_apply_type"] = "has_zipapply"
-        return {name: value for name, value in params.items() if value}
+        return {
+            name: value for name, value in params.items() if value not in (None, "")
+        }
 
     def _process_job(self, raw: object) -> JobPost | None:
         job = Job.model_validate(raw)
