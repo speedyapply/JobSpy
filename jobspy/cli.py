@@ -85,8 +85,6 @@ def output_path(text: str) -> str:
 
 def fields(text: str) -> list[str]:
     names = FIELDS if text == "all" else commas(text)
-    if not names:
-        raise argparse.ArgumentTypeError("specify at least one field or all")
     if unknown := [name for name in names if name not in FIELDS]:
         raise argparse.ArgumentTypeError(
             f"unknown {', '.join(unknown)}; use all or any of {', '.join(FIELDS)}"
@@ -175,6 +173,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         p.print_help()
         return 0
     args = vars(p.parse_args(argv))
+    if empty := [name for name, value in args.items() if value == []]:
+        p.error(f"{', '.join(empty)} is empty; set or omit it")
     names, output = args.pop("fields", PREVIEW), args.pop("output", None)
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
