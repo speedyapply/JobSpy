@@ -96,8 +96,8 @@ jobspy "data analyst" --remote --fields title,company,job_url
 ```plaintext
 Optional
 ├── site_name (list|str): 
-|    linkedin, indeed, zip_recruiter, glassdoor, seek, naukri, hellowork, bayt, bdjobs, google
-|    (default is all)
+|    linkedin, indeed, zip_recruiter, glassdoor, seek, naukri, hellowork, bayt, bdjobs, google, thejobsapi
+|    (default excludes google and thejobsapi)
 │
 ├── search_term (str)
 |
@@ -192,6 +192,15 @@ Indeed searches one country. `location` takes a place in that country, e.g. city
 | Taiwan      | Thailand             | Turkey     | UK             |
 | Ukraine     | United Arab Emirates | Uruguay    | USA            |
 | Venezuela   | Vietnam              |            |                |
+
+### The Jobs API
+
+`scrape_jobs(site_name="thejobsapi", search_term="engineer", results_wanted=5)`
+searches the free daily US feed from The [Jobs API](https://thejobsapi.com/).
+It contains up to 500 postings, requires no API key and is opt-in. Keywords
+match the title and employer locally. Use a city or state code for `location`.
+The feed includes descriptions and employer-provided pay when available.
+Results are limited to that day’s feed, so a search can return fewer jobs than requested.
 
 ### ZipRecruiter
 

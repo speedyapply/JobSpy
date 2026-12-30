@@ -28,6 +28,7 @@ from jobspy.model import (
 )
 from jobspy.naukri import Naukri
 from jobspy.seek import Seek
+from jobspy.thejobsapi import TheJobsAPI
 from jobspy.util import (
     configure_logging,
 )
@@ -46,6 +47,7 @@ SCRAPER_MAPPING: dict[Site, type[Scraper]] = {
     Site.BDJOBS: BDJobs,
     Site.HELLOWORK: HelloWork,
     Site.SEEK: Seek,
+    Site.THEJOBSAPI: TheJobsAPI,
 }
 
 column_types = {
