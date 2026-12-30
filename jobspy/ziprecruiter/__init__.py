@@ -135,7 +135,10 @@ class ZipRecruiter(Scraper):
 
     @staticmethod
     def _parse_job_type(types: list[EmploymentType]) -> list[JobType] | None:
-        names = (t.name.split("NAME_")[1].replace("_", "").lower() for t in types)
+        names = (
+            t.name.removeprefix("EMPLOYMENT_TYPE_NAME_").replace("_", "").lower()
+            for t in types
+        )
         return [
             t
             for name in names
