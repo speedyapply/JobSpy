@@ -245,7 +245,7 @@ class Bayt(Scraper):
         salary = job.select_one("dt.jb-label-salary")
         level_tag = job.select_one("dt.jb-label-careerlevel")
         level = level_tag.get_text(" ", strip=True).split("·") if level_tag else []
-        level = [part.strip() for part in level]
+        level = [part.strip() for part in level if part.strip()]
 
         job_post = JobPost(
             id=f"bayt-{job_id}",
