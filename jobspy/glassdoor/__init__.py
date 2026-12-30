@@ -137,8 +137,6 @@ class Glassdoor(Scraper):
         }
         location = self.scraper_input.location or ""
         place = self._place(location)
-        if not location:
-            return variables
         city, *parts = [part.strip() for part in location.split(",")]
         if not place and parts:
             names = [name for part in parts if (name := self._region(part))]
@@ -202,8 +200,8 @@ class Glassdoor(Scraper):
         job_id = job.listingId
         company_id = header.id
         company = job.overview
-        website = company.website
-        if website and not website.startswith("http"):
+        website = (company.website or "").strip()
+        if website and not website.lower().startswith(("http://", "https://")):
             website = f"https://{website}"
         job_types = [
             job_type
