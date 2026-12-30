@@ -120,7 +120,7 @@ class Indeed(Scraper):
                 else ""
             ),
             limit=jobs_per_page,
-            cursor=f'cursor: "{cursor}"' if cursor else "",
+            cursor=f"cursor: {json.dumps(cursor)}" if cursor else "",
             filters=filters,
         )
 
