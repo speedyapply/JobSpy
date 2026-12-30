@@ -41,6 +41,11 @@ def parse_location(text: str) -> Location:
         return Location(city=city, state=state, country=country)
     if len(parts) == 2:
         city, last = parts
+        try:
+            Country(last)
+            return Location(city=city, country=last)
+        except ValueError:
+            pass
         if re.fullmatch(r"[A-Z]{2}", last):
             return Location(city=city, state=last, country=Country.USA)
         return Location(city=city, country=last)
