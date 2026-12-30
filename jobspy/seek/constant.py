@@ -55,7 +55,7 @@ pay_intervals = {
 
 salary_pattern = re.compile(
     r"(?P<symbol>[A-Z]{3} |[^\d\s]+)\xa0?(?P<low>\d(?:[\d.,]*\d)?k?)"
-    r"(?: [–-] (?:(?P=symbol)\xa0?)?(?P<high>\d(?:[\d.,]*\d)?k?))?"
+    r"(?:\s*[–-]\s*(?:(?P=symbol)\xa0?)?(?P<high>\d(?:[\d.,]*\d)?k?))?"
     r" (?P<unit>per (?:hour|month|year)|p\.[hma]\.)"
 )
 thousands_separator = re.compile(r"[.,](?=\d{3}(?!\d))")
