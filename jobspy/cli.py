@@ -65,15 +65,24 @@ EPILOG = "\n".join(
 )
 
 
+def items(text: str) -> list[str]:
+    if not (values := commas(text)):
+        raise argparse.ArgumentTypeError("empty; set or omit it")
+    return values
+
+
 def proxies(text: str) -> list[str]:
     if not os.path.isfile(text):
-        return commas(text)
+        return items(text)
     try:
         rows = Path(text).read_text(encoding="utf-8").splitlines()
     except OSError as error:
         reason = error.strerror or error
         raise argparse.ArgumentTypeError(f"cannot read {text}: {reason}") from None
-    return [entry for row in rows if (entry := row.strip()) and entry[0] != "#"]
+    found = [entry for row in rows if (entry := row.strip()) and entry[0] != "#"]
+    if not found:
+        raise argparse.ArgumentTypeError(f"no proxies in {text}")
+    return found
 
 
 def output_path(text: str) -> str:
@@ -84,7 +93,7 @@ def output_path(text: str) -> str:
 
 
 def fields(text: str) -> list[str]:
-    names = FIELDS if text == "all" else commas(text)
+    names = FIELDS if text == "all" else items(text)
     if unknown := [name for name in names if name not in FIELDS]:
         raise argparse.ArgumentTypeError(
             f"unknown {', '.join(unknown)}; use all or any of {', '.join(FIELDS)}"
@@ -123,7 +132,7 @@ def parser() -> argparse.ArgumentParser:
     add(
         "--site",
         dest="site_name",
-        type=commas,
+        type=items,
         default=DEFAULT_SITES,
         metavar="LIST",
         help="comma list (default: see board names below)",
@@ -137,7 +146,7 @@ def parser() -> argparse.ArgumentParser:
     add("--enforce-annual-salary", action="store_true", help="convert pay to yearly")
     add(
         "--linkedin-company-ids",
-        type=commas,
+        type=items,
         metavar="IDS",
         help="LinkedIn company ids",
     )
@@ -173,8 +182,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         p.print_help()
         return 0
     args = vars(p.parse_args(argv))
-    if empty := [name for name, value in args.items() if value == []]:
-        p.error(f"{', '.join(empty)} is empty; set or omit it")
     names, output = args.pop("fields", PREVIEW), args.pop("output", None)
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
