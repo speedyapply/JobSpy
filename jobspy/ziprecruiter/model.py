@@ -21,7 +21,9 @@ from jobspy.ziprecruiter.constant import (
 def _named(prefix: str, names: tuple[str, ...]) -> BeforeValidator:
     """The second page layout's number for an enum, as the first layout's name."""
     numbered = {number: prefix + name for number, name in enumerate(names)}
-    return BeforeValidator(lambda value: numbered.get(value, value))
+    return BeforeValidator(
+        lambda value: numbered.get(value, value) if type(value) is int else value
+    )
 
 
 class EmploymentType(BaseModel):
