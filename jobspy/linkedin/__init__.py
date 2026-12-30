@@ -167,7 +167,7 @@ class LinkedIn(Scraper):
     def _parse_salary(text: str) -> Compensation:
         """ "$117,000.00/yr - $234,000.00/yr" """
         match = re.fullmatch(
-            r"([^\d\s]+) ?([\d,]+\.\d\d)(/\w+) - [^\d\s]+ ?([\d,]+\.\d\d)/\w+",
+            r"([^\d\s]+) ?([\d,]+(?:\.\d{1,2})?)(/\w+) - [^\d\s]+ ?([\d,]+(?:\.\d{1,2})?)/\w+",
             " ".join(text.split()),
         )
         if not match:
