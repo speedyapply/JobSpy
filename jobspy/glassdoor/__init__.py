@@ -136,9 +136,9 @@ class Glassdoor(Scraper):
             "filterParams": self._filters(),
         }
         location = self.scraper_input.location or ""
-        place = self._place(location)
         if not location:
             return variables
+        place = self._place(location)
         city, *parts = [part.strip() for part in location.split(",")]
         if not place and parts:
             names = [name for part in parts if (name := self._region(part))]
