@@ -102,7 +102,11 @@ def scrape_jobs(
     except ValidationError as e:
         messages = []
         for error in e.errors():
-            name, value = error["loc"][0], error["input"]
+            loc = error["loc"]
+            if not loc:
+                messages.append(error["msg"])
+                continue
+            name, value = loc[0], error["input"]
             shown = type(value).__name__ if name == "proxies" else repr(value)
             messages.append(f"Invalid {name}: {shown}. {error['msg']}")
         raise ValueError("; ".join(messages)) from None
