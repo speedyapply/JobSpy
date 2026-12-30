@@ -173,7 +173,7 @@ class Naukri(Scraper):
 
         labels = {label.type: label.label for label in job.placeholders}
         # e.g. "Hybrid - Pune, Bengaluru", "Remote", "India"
-        work_mode, _, city = labels["location"].rpartition(" - ")
+        work_mode, _, city = labels.get("location", "").rpartition(" - ")
         if city == "Remote":
             work_mode = "Remote"
 
@@ -183,14 +183,14 @@ class Naukri(Scraper):
             company=job.companyName,
             company_url=f"{self.base_url}/{job.staticUrl}" if job.staticUrl else None,
             location=Location(
-                city=None if city in ("Remote", "India") else city,
+                city=None if city in ("", "Remote", "India") else city,
                 country=Country.INDIA,
             ),
             job_url=self.base_url + job.jdURL,
             date_posted=utc_date(posted),
             is_remote=work_mode == "Remote",
             work_from_home_type=work_mode or "Work from office",
-            **self._parse_salary(job.salaryDetail, labels["salary"]).model_dump(),
+            **self._parse_salary(job.salaryDetail, labels.get("salary", "")).model_dump(),
             company_logo=job.logoPathV3,
             skills=job.tagsAndSkills.split(",") if job.tagsAndSkills else None,
             experience_range=job.experienceText,
