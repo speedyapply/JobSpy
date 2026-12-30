@@ -12,6 +12,7 @@ from pydantic import AliasPath, BaseModel, Field
 from jobspy.hellowork.constant import (
     date_windows,
     description_headings,
+    french_regions,
     job_type_labels,
     job_type_params,
     jobs_per_page,
@@ -190,10 +191,15 @@ class HelloWork(Scraper):
 
     @staticmethod
     def _parse_location(text: str) -> Location:
-        """ "Lyon 3e - 69" is a city and its department; anything else is kept as the site writes it"""
+        """ "Lyon 3e - 69" is a city and its department; French regions and
+        "France" also keep Country.FRANCE; anything else is kept without a country."""
         city, _, department = text.rpartition(" - ")
         if re.fullmatch(r"\d{2,3}|2[AB]", department):
             return Location(city=city, state=department, country=Country.FRANCE)
+        if text == "France":
+            return Location(country=Country.FRANCE)
+        if text in french_regions:
+            return Location(city=text, country=Country.FRANCE)
         return Location(city=text)
 
     @staticmethod

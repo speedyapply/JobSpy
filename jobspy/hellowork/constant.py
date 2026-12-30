@@ -8,6 +8,29 @@ description_headings = ("Les missions du poste", "Détail du poste")
 
 date_windows = ((24, "h"), (72, "d"), (168, "w"), (720, "m"))
 
+french_regions = frozenset(
+    {
+        "Auvergne-Rhône-Alpes",
+        "Bourgogne-Franche-Comté",
+        "Bretagne",
+        "Centre-Val de Loire",
+        "Corse",
+        "Grand Est",
+        "Guadeloupe",
+        "Guyane",
+        "Hauts-de-France",
+        "Île-de-France",
+        "La Réunion",
+        "Martinique",
+        "Mayotte",
+        "Normandie",
+        "Nouvelle-Aquitaine",
+        "Occitanie",
+        "Pays de la Loire",
+        "Provence-Alpes-Côte d'Azur",
+    }
+)
+
 job_type_params: dict[JobType, dict[str, str | list[str]]] = {
     JobType.FULL_TIME: {"ctt": "ft"},
     JobType.PART_TIME: {"ctt": "pt"},
