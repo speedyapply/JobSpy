@@ -42,5 +42,5 @@ class Details(BaseModel):
 
 
 class JobDetails(BaseModel):
-    data: list[Details] | None
+    data: list[Details] | None = None
     message: str | None = None
