@@ -61,6 +61,7 @@ Board = Literal[
     "bdjobs",
     "hellowork",
     "seek",
+    "thejobsapi",
 ]
 searches: OrderedDict[str, dict[str, dict[str, object]]] = OrderedDict()
 
