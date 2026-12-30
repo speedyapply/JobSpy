@@ -26,6 +26,13 @@ class JobType(Enum):
     OTHER = "other"
     VOLUNTEER = "volunteer"
 
+    @classmethod
+    def _missing_(cls, value: object) -> JobType | None:
+        name = str(value).strip().lower()
+        for separator in ("-", "_", " "):
+            name = name.replace(separator, "")
+        return next((job_type for job_type in cls if job_type.value == name), None)
+
 
 class Country(Enum):
     ARGENTINA = "argentina"
@@ -151,6 +158,11 @@ class DescriptionFormat(Enum):
     HTML = "html"
     PLAIN = "plain"
 
+    @classmethod
+    def _missing_(cls, value: object) -> DescriptionFormat | None:
+        name = str(value).strip().lower()
+        return next((fmt for fmt in cls if fmt.value == name), None)
+
 
 class JobPost(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -239,6 +251,13 @@ class Site(Enum):
     BDJOBS = "bdjobs"
     HELLOWORK = "hellowork"
     SEEK = "seek"
+
+    @classmethod
+    def _missing_(cls, value: object) -> Site | None:
+        name = str(value).strip().lower().replace("-", "_").replace(" ", "_")
+        if name == "ziprecruiter":
+            name = "zip_recruiter"
+        return next((site for site in cls if site.value == name), None)
 
 
 class ScraperInput(BaseModel):
