@@ -181,7 +181,7 @@ class BDJobs(Scraper):
             skills = details.SkillsRequired
             company_id = details.CompanyID
             company_url = None
-            if company_id != "0" and not details.HaveAliasName:
+            if company_id and company_id != "0" and not details.HaveAliasName:
                 company_url = f"{self.base_url}/h/company-insight/{company_id}"
             website = details.CompanyWeb.strip()
             if " " in website:
