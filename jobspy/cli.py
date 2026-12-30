@@ -76,8 +76,8 @@ def proxies(text: str) -> list[str]:
         return items(text)
     try:
         rows = Path(text).read_text(encoding="utf-8").splitlines()
-    except OSError as error:
-        reason = error.strerror or error
+    except (OSError, UnicodeDecodeError) as error:
+        reason = (error.strerror or error) if isinstance(error, OSError) else error
         raise argparse.ArgumentTypeError(f"cannot read {text}: {reason}") from None
     found = [entry for row in rows if (entry := row.strip()) and entry[0] != "#"]
     if not found:
