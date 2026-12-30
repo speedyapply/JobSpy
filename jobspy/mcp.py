@@ -169,7 +169,7 @@ def search_jobs(
     errors, warnings = jobs.attrs["errors"], jobs.attrs["warnings"]
     if jobs.empty and set(boards) <= errors.keys():
         raise ToolError("; ".join(f"{site}: {error}" for site, error in errors.items()))
-    saved = None if save_to is None else os.path.abspath(save_to)
+    saved = None if save_to is None else os.path.abspath(os.path.expanduser(save_to))
     if saved:
         try:
             save(jobs, saved)
