@@ -63,6 +63,7 @@ class RotatingProxySession(Generic[R]):
                 response = self._send(*args, **kwargs)
             except (
                 requests.exceptions.ProxyError,
+                requests.exceptions.ConnectionError,
                 curl_exceptions.ProxyError,
                 curl_exceptions.ConnectionError,
             ):
