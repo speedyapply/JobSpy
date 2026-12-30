@@ -55,8 +55,10 @@ def direct_url(redirect_url: str) -> str | None:
         if not match:
             return None
         start = match.start()
+        if start < 1:
+            return None
         length = fields[start - 1]
-        if fields[start - 2] >= 0x80:  # a length over 127 takes two bytes
+        if start >= 2 and fields[start - 2] >= 0x80:  # a length over 127 takes two bytes
             length = fields[start - 2] - 0x80 + length * 0x80
         url = fields[start : start + length].decode()
         # some trackers reject an unfilled "[click_id]"
