@@ -35,7 +35,12 @@ def generate_nkparam(page: str) -> str:
     modulus, exponent = public_key()
     size = (modulus.bit_length() + 7) // 8
     message = f"v0|{int(time.time() * 1000)}|121_{page}".encode()
-    padding = bytes(secrets.randbelow(255) + 1 for _ in range(size - 3 - len(message)))
+    padding_length = size - 3 - len(message)
+    if padding_length < 8:
+        raise ValueError(
+            f"nkparam message too long for RSA key ({len(message)} > {size - 11} bytes)"
+        )
+    padding = bytes(secrets.randbelow(255) + 1 for _ in range(padding_length))
     block = b"\x00\x02" + padding + b"\x00" + message
     cipher = pow(int.from_bytes(block, "big"), exponent, modulus)
     return base64.b64encode(cipher.to_bytes(size, "big")).decode()
