@@ -191,10 +191,23 @@ class Google(Scraper):
 
         days_ago_str = job_info[12]
         if isinstance(days_ago_str, str):
-            match = re.search(r"\d+", days_ago_str)
+            match = re.search(
+                r"(\d+)\+?\s*(minute|hour|day|week|month|year)s?",
+                days_ago_str,
+                re.IGNORECASE,
+            )
             if match:
-                days_ago = int(match.group())
-                date_posted = (datetime.now() - timedelta(days=days_ago)).date()
+                value = int(match.group(1))
+                unit = match.group(2).lower()
+                unit_to_timedelta = {
+                    "minute": timedelta(minutes=value),
+                    "hour": timedelta(hours=value),
+                    "day": timedelta(days=value),
+                    "week": timedelta(weeks=value),
+                    "month": timedelta(days=value * 30),
+                    "year": timedelta(days=value * 365),
+                }
+                date_posted = (datetime.now() - unit_to_timedelta[unit]).date()
 
         description = job_info[19]
         text = (description or "").lower()
