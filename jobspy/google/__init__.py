@@ -148,8 +148,10 @@ class Google(Scraper):
         Parses jobs on a page with next page cursor
         """
         start_idx = job_data.find("[[[")
-        end_idx = job_data.rindex("]]]") + 3
-        s = job_data[start_idx:end_idx]
+        end_idx = job_data.rfind("]]]")
+        if start_idx == -1 or end_idx == -1 or end_idx < start_idx:
+            return [], None
+        s = job_data[start_idx : end_idx + 3]
         parsed = json.loads(s)[0]
 
         pattern_fc = r'data-async-fc="([^"]+)"'
@@ -158,7 +160,7 @@ class Google(Scraper):
         jobs_on_page = []
         for array in parsed:
             _, job_data = array
-            if not job_data.startswith("[[["):
+            if not isinstance(job_data, str) or not job_data.startswith("[[["):
                 continue
             job_d = json.loads(job_data)
 
